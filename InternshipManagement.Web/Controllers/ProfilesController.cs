@@ -1,5 +1,9 @@
 
-using System.Data;
+using System.Data.Common;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +22,8 @@ public class ProfilesController : Controller
     private const long MaxCvSize = 5 * 1024 * 1024;
 
     private readonly ApplicationDbContext _context;
+    private readonly SupervisionService _supervision;
+    private readonly ITimeLimitedDataProtector _supervisionProtector;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IUserScopeService _scopeService;
     private readonly IWebHostEnvironment _environment;
@@ -28,9 +34,13 @@ public class ProfilesController : Controller
         UserManager<ApplicationUser> userManager,
         IUserScopeService scopeService,
         IWebHostEnvironment environment,
-        ILogger<ProfilesController> logger)
+        ILogger<ProfilesController> logger,
+        SupervisionService supervision,
+        IDataProtectionProvider protection)
     {
         _context = context;
+        _supervision = supervision;
+        _supervisionProtector = protection.CreateProtector("SupervisionPreview.v1").ToTimeLimitedDataProtector();
         _userManager = userManager;
         _scopeService = scopeService;
         _environment = environment;
@@ -300,7 +310,7 @@ public class ProfilesController : Controller
             .AsQueryable();
 
         var accessibleCampaigns =
-            await _scopeService.FilterAccessibleCampaignsAsync(
+            await _scopeService.FilterReviewableCampaignsAsync(
                 currentUserId,
                 query);
 
@@ -316,7 +326,7 @@ public class ProfilesController : Controller
         var selectedCampaign = campaigns
             .FirstOrDefault(c => c.Id == selectedCampaignId);
 
-        if (selectedCampaign == null)
+        if (selectedCampaign == null || !await _supervision.CanManage(currentUserId, selectedCampaignId))
             return Forbid();
 
         var lecturers = (await _userManager.GetUsersInRoleAsync(AppRoles.Lecturer))
@@ -367,8 +377,17 @@ public class ProfilesController : Controller
             .OrderByDescending(a => a.CreatedAt)
             .ToListAsync();
 
+        var policy = await _context.Set<SupervisionPolicy>().AsNoTracking().SingleOrDefaultAsync(p => p.CampaignId == selectedCampaignId);
+        var assignmentIds = assignments.Select(a => a.Id).ToList();
+        var audits = await _context.Set<SupervisionAssignmentAudit>().AsNoTracking().Where(a => assignmentIds.Contains(a.AssignmentId))
+            .OrderByDescending(a => a.Id).ToListAsync();
+
         return View(new LecturerManagementViewModel
         {
+            PreferTopicAuthor = policy?.PreferTopicAuthor ?? false,
+            RequireSpecialtyMatch = policy?.RequireSpecialtyMatch ?? true,
+            PolicyRevision = policy?.Revision ?? -1,
+            CanEdit = selectedCampaign.Status != CampaignStatuses.Archived,
             CampaignId = selectedCampaignId,
 
             CampaignOptions = campaigns.Select(c => new SelectListItem
@@ -422,369 +441,96 @@ public class ProfilesController : Controller
             Assignments = assignments.Select(a => new LecturerAssignmentRowViewModel
             {
                 Id = a.Id,
+                Revision = a.Revision,
+                LastChangeReason = audits.FirstOrDefault(x => x.AssignmentId == a.Id)?.Reason,
+                CanAdjust = selectedCampaign.Status != CampaignStatuses.Archived && LecturerAssignmentStatuses.IsActive(a.Status),
                 LecturerName = a.Lecturer?.FullName ?? a.LecturerUserId,
                 StudentName = a.Student?.FullName ?? a.StudentUserId,
                 Status = a.Status,
                 ExceptionReason = a.ExceptionReason,
                 ReviewedByName = a.ReviewedByUser?.FullName,
                 ReviewedAt = a.ReviewedAt,
-                CanReview = a.Status == LecturerAssignmentStatuses.PendingException
+                CanReview = selectedCampaign.Status != CampaignStatuses.Archived && a.Status == LecturerAssignmentStatuses.PendingException
             }).ToList(),
 
             CanReviewExceptions = true
         });
     }
 
-    // =========================
-    // THIẾT LẬP QUOTA THEO HỌC KỲ
-    // =========================
+    private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    private record SupervisionReceipt(string ActorId, ulong CampaignId, string Fingerprint);
 
-    [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.TrainingManager},{AppRoles.FacultyManager}")]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetQuota(SetLecturerQuotaViewModel model)
+    [Authorize(Policy = "RequireCampaignManager")]
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> SetQuota(SetLecturerQuotaViewModel model) => SupervisionResult(model.CampaignId,
+        () => _supervision.SetQuota(Actor, model.CampaignId, model.LecturerUserId, model.Capacity), "Đã lưu quota theo học kỳ.");
+
+    [Authorize(Policy = "RequireCampaignManager")]
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> AddAssignment(AddLecturerAssignmentViewModel model) => SupervisionResult(model.CampaignId,
+        () => _supervision.Assign(Actor, model.CampaignId, model.StudentUserId, model.LecturerUserId, model.ExceptionReason),
+        "Đã lưu phân công. Nếu vượt quota, yêu cầu đang chờ cán bộ duyệt ngoại lệ.");
+
+    [Authorize(Policy = "RequireCampaignManager")]
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReviewException(ulong id, bool approve, int revision)
     {
-        if (!ModelState.IsValid)
-        {
-            TempData["ErrorMessage"] = "Dữ liệu quota không hợp lệ.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = model.CampaignId });
-        }
-
-        if (!await CanManageCampaignAsync(model.CampaignId))
-            return Forbid();
-
-        if (!await UserIsInRoleAsync(model.LecturerUserId, AppRoles.Lecturer))
-        {
-            TempData["ErrorMessage"] =
-                "Tài khoản được chọn không có vai trò giảng viên.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = model.CampaignId });
-        }
-
-        var termId = await _context.Campaigns
-            .Where(c => c.Id == model.CampaignId)
-            .Select(c => (ulong?)c.TermId)
-            .SingleOrDefaultAsync();
-
-        if (!termId.HasValue)
-            return NotFound();
-
-        // Lấy tất cả chiến dịch trong học kỳ để tính quota chung.
-        var termCampaignIds = await _context.Campaigns
-            .Where(c => c.TermId == termId.Value)
-            .Select(c => c.Id)
-            .ToListAsync();
-
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync(
-                IsolationLevel.ReadCommitted);
-
-        var quota = await _context.LecturerTermQuotas
-            .FromSqlInterpolated(
-                $"SELECT * FROM `lecturer_term_quotas` WHERE `term_id` = {termId.Value} AND `lecturer_user_id` = {model.LecturerUserId} FOR UPDATE")
-            .SingleOrDefaultAsync();
-
-        // Đếm các phân công đang có hiệu lực trong toàn học kỳ.
-        var assignedCount = await _context.LecturerCampaignAssignments
-            .CountAsync(a =>
-                termCampaignIds.Contains(a.CampaignId) &&
-                a.LecturerUserId == model.LecturerUserId &&
-                (a.Status == LecturerAssignmentStatuses.Assigned ||
-                 a.Status == LecturerAssignmentStatuses.ApprovedException));
-
-        if (model.Capacity < assignedCount)
-        {
-            await transaction.RollbackAsync();
-
-            TempData["ErrorMessage"] =
-                $"Không thể đặt quota thấp hơn số sinh viên đang được hướng dẫn ({assignedCount}) trong học kỳ.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = model.CampaignId });
-        }
-
-        if (quota == null)
-        {
-            quota = new LecturerTermQuota
-            {
-                TermId = termId.Value,
-                LecturerUserId = model.LecturerUserId
-            };
-
-            _context.LecturerTermQuotas.Add(quota);
-        }
-
-        quota.Capacity = model.Capacity;
-        quota.UpdatedAt = DateTime.UtcNow;
-
-        await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        TempData["SuccessMessage"] =
-            "Đã lưu quota giảng viên cho học kỳ.";
-
-        return RedirectToAction(
-            nameof(Manage),
-            new { campaignId = model.CampaignId });
+        var item = await _context.LecturerCampaignAssignments.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);
+        if (item is null) return NotFound();
+        return await SupervisionResult(item.CampaignId, () => _supervision.ReviewException(Actor, id, revision, approve), "Đã lưu quyết định ngoại lệ.");
     }
 
-    // =========================
-    // PHÂN CÔNG GIẢNG VIÊN
-    // =========================
-
-    [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.TrainingManager},{AppRoles.FacultyManager}")]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddAssignment(
-        AddLecturerAssignmentViewModel model)
+    [Authorize(Policy = "RequireCampaignManager")]
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AdjustAssignment(ulong id, int revision, string? lecturerUserId, string? reason, bool cancel)
     {
-        if (!ModelState.IsValid)
-        {
-            TempData["ErrorMessage"] = "Thông tin phân công không hợp lệ.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = model.CampaignId });
-        }
-
-        if (!await CanManageCampaignAsync(model.CampaignId))
-            return Forbid();
-
-        if (!await UserIsInRoleAsync(model.LecturerUserId, AppRoles.Lecturer) ||
-            !await UserIsInRoleAsync(model.StudentUserId, AppRoles.Student))
-        {
-            TempData["ErrorMessage"] =
-                "Chỉ có thể phân công tài khoản sinh viên cho giảng viên.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = model.CampaignId });
-        }
-
-        var campaignInfo = await _context.Campaigns
-            .Where(c => c.Id == model.CampaignId)
-            .Select(c => new
-            {
-                c.MajorId,
-                c.TermId
-            })
-            .SingleOrDefaultAsync();
-
-        if (campaignInfo == null)
-            return NotFound();
-
-        // Kiểm tra sinh viên thuộc đúng ngành của chiến dịch.
-        var studentMajorId = await _context.Users
-            .Where(u => u.Id == model.StudentUserId)
-            .Select(u => u.MajorId)
-            .SingleOrDefaultAsync();
-
-        if (studentMajorId != campaignInfo.MajorId)
-        {
-            TempData["ErrorMessage"] =
-                "Chỉ có thể phân công sinh viên thuộc ngành của đợt; hãy cập nhật ngành trong hồ sơ sinh viên.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = model.CampaignId });
-        }
-
-        // Lấy tất cả chiến dịch thuộc cùng học kỳ.
-        var termCampaignIds = await _context.Campaigns
-            .Where(c => c.TermId == campaignInfo.TermId)
-            .Select(c => c.Id)
-            .ToListAsync();
-
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync(
-                IsolationLevel.ReadCommitted);
-
-        // Khóa quota của giảng viên trong học kỳ.
-        var quota = await _context.LecturerTermQuotas
-            .FromSqlInterpolated(
-                $"SELECT * FROM `lecturer_term_quotas` WHERE `term_id` = {campaignInfo.TermId} AND `lecturer_user_id` = {model.LecturerUserId} FOR UPDATE")
-            .SingleOrDefaultAsync();
-
-        if (quota == null)
-        {
-            await transaction.RollbackAsync();
-
-            TempData["ErrorMessage"] =
-                "Giảng viên chưa được thiết lập quota cho học kỳ này.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = model.CampaignId });
-        }
-
-        // Chỉ ngăn sinh viên bị phân công trùng trong cùng chiến dịch.
-        var duplicate = await _context.LecturerCampaignAssignments
-            .AnyAsync(a =>
-                a.CampaignId == model.CampaignId &&
-                a.StudentUserId == model.StudentUserId &&
-                a.Status != LecturerAssignmentStatuses.RejectedException);
-
-        if (duplicate)
-        {
-            await transaction.RollbackAsync();
-
-            TempData["ErrorMessage"] =
-                "Sinh viên đã được phân công hoặc đang có yêu cầu ngoại lệ trong đợt này.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = model.CampaignId });
-        }
-
-        // Đếm số phân công đang có hiệu lực trên toàn học kỳ.
-        var assignedCount = await _context.LecturerCampaignAssignments
-            .CountAsync(a =>
-                termCampaignIds.Contains(a.CampaignId) &&
-                a.LecturerUserId == model.LecturerUserId &&
-                (a.Status == LecturerAssignmentStatuses.Assigned ||
-                 a.Status == LecturerAssignmentStatuses.ApprovedException));
-
-        var isOverQuota = assignedCount >= quota.Capacity;
-
-        if (isOverQuota &&
-            string.IsNullOrWhiteSpace(model.ExceptionReason))
-        {
-            await transaction.RollbackAsync();
-
-            TempData["ErrorMessage"] =
-                $"Giảng viên đã đạt quota ({quota.Capacity}). Cần nhập lý do để gửi ngoại lệ chờ duyệt.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = model.CampaignId });
-        }
-
-        _context.LecturerCampaignAssignments.Add(
-            new LecturerCampaignAssignment
-            {
-                CampaignId = model.CampaignId,
-                LecturerUserId = model.LecturerUserId,
-                StudentUserId = model.StudentUserId,
-
-                Status = isOverQuota
-                    ? LecturerAssignmentStatuses.PendingException
-                    : LecturerAssignmentStatuses.Assigned,
-
-                ExceptionReason = isOverQuota
-                    ? model.ExceptionReason!.Trim()
-                    : null,
-
-                CreatedAt = DateTime.UtcNow
-            });
-
-        await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        TempData["SuccessMessage"] = isOverQuota
-            ? "Đã gửi yêu cầu vượt quota để chờ duyệt; sinh viên chưa được tính là đã phân công."
-            : "Đã phân công sinh viên cho giảng viên.";
-
-        return RedirectToAction(
-            nameof(Manage),
-            new { campaignId = model.CampaignId });
+        var item = await _context.LecturerCampaignAssignments.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);
+        if (item is null) return NotFound();
+        return await SupervisionResult(item.CampaignId, () => _supervision.Adjust(Actor, id, revision, lecturerUserId, reason ?? "", cancel),
+            "Đã lưu điều chỉnh và lý do. Phân công thay thế vượt quota sẽ chờ duyệt ngoại lệ.");
     }
 
-    // =========================
-    // DUYỆT NGOẠI LỆ QUOTA
-    // =========================
+    [Authorize(Policy = "RequireCampaignManager")]
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> SaveSupervisionPolicy(ulong campaignId, bool preferTopicAuthor, bool requireSpecialtyMatch, int revision) =>
+        SupervisionResult(campaignId, () => _supervision.SavePolicy(Actor, campaignId, preferTopicAuthor, requireSpecialtyMatch, revision), "Đã lưu chính sách gợi ý phân công.");
 
-    [Authorize(Roles = $"{AppRoles.Admin},{AppRoles.TrainingManager},{AppRoles.FacultyManager}")]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ReviewException(ulong id, bool approve)
+    [Authorize(Policy = "RequireCampaignManager")]
+    [HttpGet]
+    public async Task<IActionResult> SupervisionPreview(ulong campaignId)
     {
-        var assignment =
-            await _context.LecturerCampaignAssignments.FindAsync(id);
+        if (!await _supervision.CanManage(Actor, campaignId)) return Forbid();
+        var plan = await _supervision.Preview(campaignId);
+        if (plan is null) return NotFound();
+        var token = _supervisionProtector.Protect(JsonSerializer.Serialize(new SupervisionReceipt(Actor, campaignId, plan.Input.Fingerprint)), TimeSpan.FromMinutes(30));
+        return View(new SupervisionPreviewViewModel(plan, token));
+    }
 
-        if (assignment == null)
-            return NotFound();
+    [Authorize(Policy = "RequireCampaignManager")]
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApplySupervision(ulong campaignId, string? token)
+    {
+        if (!await _supervision.CanManage(Actor, campaignId)) return Forbid();
+        SupervisionReceipt? receipt;
+        try { receipt = JsonSerializer.Deserialize<SupervisionReceipt>(_supervisionProtector.Unprotect(token ?? "")); }
+        catch (Exception ex) when (ex is CryptographicException or ArgumentException or JsonException)
+        { return BadRequest("Phiên gợi ý không hợp lệ hoặc đã hết hạn. Vui lòng xem lại."); }
+        if (receipt?.ActorId != Actor || receipt.CampaignId != campaignId) return BadRequest();
+        return await SupervisionResult(campaignId, () => _supervision.Apply(Actor, campaignId, receipt.Fingerprint), "Đã áp dụng các gợi ý hợp lệ trong hạn mức.");
+    }
 
-        if (!await CanManageCampaignAsync(assignment.CampaignId))
-            return Forbid();
-
-        if (assignment.Status != LecturerAssignmentStatuses.PendingException)
+    private async Task<IActionResult> SupervisionResult(ulong campaignId, Func<Task<string?>> action, string success)
+    {
+        if (!await _supervision.CanManage(Actor, campaignId)) return Forbid();
+        string? error;
+        try { error = ModelState.IsValid ? await action() : "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại."; }
+        catch (Exception ex) when (ex is DbException or DbUpdateException)
         {
-            TempData["ErrorMessage"] =
-                "Yêu cầu ngoại lệ này đã được xử lý.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = assignment.CampaignId });
+            _logger.LogWarning(ex, "Supervision update failed for campaign {CampaignId}", campaignId);
+            error = "Chưa lưu được thay đổi. Dữ liệu có thể đã thay đổi ở phiên khác; vui lòng tải lại.";
         }
-
-        var termId = await _context.Campaigns
-            .Where(c => c.Id == assignment.CampaignId)
-            .Select(c => (ulong?)c.TermId)
-            .SingleOrDefaultAsync();
-
-        if (termId == null)
-            return NotFound();
-
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync(
-                IsolationLevel.ReadCommitted);
-
-        // Khóa quota theo học kỳ và giảng viên.
-        var quota = await _context.LecturerTermQuotas
-            .FromSqlInterpolated(
-                $"SELECT * FROM `lecturer_term_quotas` WHERE `term_id` = {termId.Value} AND `lecturer_user_id` = {assignment.LecturerUserId} FOR UPDATE")
-            .SingleOrDefaultAsync();
-
-        if (quota == null)
-        {
-            await transaction.RollbackAsync();
-
-            TempData["ErrorMessage"] =
-                "Không tìm thấy quota của giảng viên; không thể duyệt ngoại lệ.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = assignment.CampaignId });
-        }
-
-        // Tải lại phân công để tránh xử lý dữ liệu cũ.
-        await _context.Entry(assignment).ReloadAsync();
-
-        if (assignment.Status != LecturerAssignmentStatuses.PendingException)
-        {
-            await transaction.RollbackAsync();
-
-            TempData["ErrorMessage"] =
-                "Yêu cầu ngoại lệ đã được xử lý bởi người quản lý khác.";
-
-            return RedirectToAction(
-                nameof(Manage),
-                new { campaignId = assignment.CampaignId });
-        }
-
-        assignment.Status = approve
-            ? LecturerAssignmentStatuses.ApprovedException
-            : LecturerAssignmentStatuses.RejectedException;
-
-        assignment.ReviewedByUserId = _userManager.GetUserId(User);
-        assignment.ReviewedAt = DateTime.UtcNow;
-
-        await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        TempData["SuccessMessage"] = approve
-            ? "Đã duyệt ngoại lệ vượt quota; quyết định được lưu trong hồ sơ phân công."
-            : "Đã từ chối yêu cầu ngoại lệ.";
-
-        return RedirectToAction(
-            nameof(Manage),
-            new { campaignId = assignment.CampaignId });
+        TempData[error is null ? "SuccessMessage" : "ErrorMessage"] = error ?? success;
+        return RedirectToAction(nameof(Manage), new { campaignId });
     }
 
     // =========================
@@ -825,27 +571,6 @@ public class ProfilesController : Controller
                 Selected = model.MajorId == m.Id
             })
             .ToListAsync();
-    }
-
-    private async Task<bool> CanManageCampaignAsync(ulong campaignId)
-    {
-        var userId = _userManager.GetUserId(User);
-
-        return userId != null &&
-               await _scopeService.CanManageCampaignAsync(
-                   userId,
-                   campaignId);
-    }
-
-    private async Task<bool> UserIsInRoleAsync(
-        string userId,
-        string role)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
-
-        return user != null &&
-               user.IsActive &&
-               await _userManager.IsInRoleAsync(user, role);
     }
 
     private string GetCvDirectory()

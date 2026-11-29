@@ -1,0 +1,37 @@
+@model InternshipManagement.Web.ViewModels.Profiles.SupervisionPreviewViewModel
+@{
+    ViewData["Title"] = "Gợi ý phân công GV hướng dẫn";
+    var plan = Model.Plan;
+}
+<div class="page-container">
+    <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+        <h4 class="text-primary fw-bold">Gợi ý phân công GV hướng dẫn</h4>
+        <a asp-action="Manage" asp-route-campaignId="@plan.Input.CampaignId" class="btn btn-outline-secondary">Quota &amp; điều chỉnh phân công</a>
+    </div>
+    <div class="alert alert-info">Chỉ gợi ý cho sinh viên đã ghép đề tài hợp lệ. Các phân công và yêu cầu ngoại lệ hiện có được giữ nguyên. Chưa lưu thay đổi cho đến khi cán bộ áp dụng.</div>
+    <p>Ưu tiên tác giả đề tài: @(plan.Input.PreferAuthor ? "Bật" : "Tắt"). Yêu cầu khớp chuyên môn: @(plan.Input.RequireSpecialty ? "Bật" : "Tắt").</p>
+    @foreach (var error in plan.Errors) { <div class="alert alert-danger" role="alert">@error</div> }
+    <h5>Tải giảng viên trong toàn học kỳ</h5>
+    <div class="table-responsive mb-4"><table class="table table-bordered"><thead><tr><th>GV</th><th>Chuyên môn</th><th>Đang hướng dẫn / quota</th><th>Gợi ý thêm</th></tr></thead><tbody>
+        @foreach (var lecturer in plan.Input.Lecturers)
+        {
+            var proposed = plan.Rows.Count(r => r.LecturerId == lecturer.Id);
+            <tr><td>@lecturer.Name</td><td>@(lecturer.Specialty ?? "Chưa cập nhật")</td><td class="@(lecturer.Load >= lecturer.Capacity ? "text-danger fw-bold" : "")">@lecturer.Load / @lecturer.Capacity</td><td>@proposed</td></tr>
+        }
+    </tbody></table></div>
+    <h5>Kết quả gợi ý</h5>
+    <div class="table-responsive"><table class="table table-bordered align-middle"><thead><tr><th>Sinh viên</th><th>Đề tài</th><th>GV đề xuất</th><th>Căn cứ / cần xử lý</th></tr></thead><tbody>
+        @foreach (var row in plan.Rows) { <tr><td>@row.StudentName</td><td>@row.TopicTitle</td><td>@(row.LecturerName ?? "Không tạo phân công mới")</td><td>@row.Reason</td></tr> }
+        @if (plan.Rows.Count == 0) { <tr><td colspan="4" class="text-center text-muted">Chưa có sinh viên ghép đề tài hợp lệ để gợi ý.</td></tr> }
+    </tbody></table></div>
+    @if (plan.CanApply)
+    {
+        <form asp-action="ApplySupervision" method="post" class="mt-3">
+            <input type="hidden" name="campaignId" value="@plan.Input.CampaignId" />
+            <input type="hidden" name="token" value="@Model.Token" />
+            <button class="btn btn-primary">Áp dụng @plan.Rows.Count(r => r.LecturerId != null) gợi ý hợp lệ</button>
+            <span class="small text-muted ms-2">Bản gợi ý có hiệu lực 30 phút. Quota/dữ liệu thay đổi phải xem lại.</span>
+        </form>
+    }
+    <a asp-action="SupervisionPreview" asp-route-campaignId="@plan.Input.CampaignId" class="btn btn-link mt-2">Tải lại gợi ý</a>
+</div>

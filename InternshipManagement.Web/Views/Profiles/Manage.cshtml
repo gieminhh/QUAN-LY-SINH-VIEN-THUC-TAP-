@@ -8,7 +8,7 @@
 <div class="page-container">
     <div class="mb-3">
         <h4 class="fw-bold text-primary mb-1"><i class="bi bi-person-workspace me-2"></i>Hồ sơ và quota giảng viên</h4>
-        <div class="text-muted small">Thiết lập số sinh viên tối đa theo từng đợt; yêu cầu vượt quota cần được duyệt.</div>
+        <div class="text-muted small">Quota tính chung toàn học kỳ. Phân công vượt quota chỉ có hiệu lực khi ngoại lệ được duyệt.</div>
     </div>
 
     @if (Model.CampaignOptions.Count == 0)
@@ -17,6 +17,7 @@
     }
     else
     {
+        @if (!Model.CanEdit) { <div class="alert alert-info">Đợt đã lưu trữ. Chỉ xem thông tin phân công.</div> }
         <form asp-action="Manage" method="get" class="card card-custom p-3 mb-4">
             <label class="form-label fw-semibold" for="campaignId">Đợt đào tạo</label>
             <div class="d-flex gap-2">
@@ -24,6 +25,19 @@
                 <button class="btn btn-outline-primary" type="submit">Xem</button>
             </div>
         </form>
+
+        <div class="card card-custom p-3 mb-4">
+            <h5>Chính sách gợi ý GV theo đề tài</h5>
+            <form asp-action="SaveSupervisionPolicy" method="post">
+                <input type="hidden" name="campaignId" value="@Model.CampaignId" />
+                <input type="hidden" name="revision" value="@Model.PolicyRevision" />
+                <div class="form-check mb-2"><input id="prefer-author" class="form-check-input" type="checkbox" name="preferTopicAuthor" value="true" checked="@Model.PreferTopicAuthor" disabled="@(!Model.CanEdit)" /><label for="prefer-author" class="form-check-label">Ưu tiên GV đăng đề tài làm người hướng dẫn khi đủ điều kiện</label></div>
+                <div class="form-check mb-2"><input id="require-specialty" class="form-check-input" type="checkbox" name="requireSpecialtyMatch" value="true" checked="@Model.RequireSpecialtyMatch" disabled="@(!Model.CanEdit)" /><label for="require-specialty" class="form-check-label">Chỉ gợi ý GV có chuyên môn khớp lĩnh vực đề tài</label></div>
+                <p class="small text-muted">Đối chiếu theo lĩnh vực/chuyên môn đã nhập, phân tách bằng dấu phẩy hoặc chấm phẩy; có bỏ dấu tiếng Việt. Chưa có dữ liệu hoặc không khớp thì cán bộ xem xét gán thủ công kèm lý do.</p>
+                @if (Model.CanEdit) { <button class="btn btn-outline-primary">Lưu chính sách</button> }
+                <a asp-action="SupervisionPreview" asp-route-campaignId="@Model.CampaignId" class="btn btn-primary">Xem trước gợi ý phân công</a>
+            </form>
+        </div>
 
         <div class="card card-custom mb-4">
             <div class="card-header-custom">Quota theo giảng viên</div>
@@ -48,8 +62,8 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="CampaignId" value="@Model.CampaignId">
                                     <input type="hidden" name="LecturerUserId" value="@quota.LecturerUserId">
-                                    <input type="number" name="Capacity" value="@quota.Capacity" min="0" max="1000" class="form-control form-control-sm" style="max-width: 110px" aria-label="Quota">
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
+                                    <input type="number" name="Capacity" value="@quota.Capacity" min="0" max="1000" class="form-control form-control-sm" style="max-width: 110px" aria-label="Quota" disabled="@(!Model.CanEdit)">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(!Model.CanEdit)">Lưu</button>
                                 </form>
                             </td>
                         </tr>
@@ -62,7 +76,7 @@
         <div class="card card-custom mb-4">
             <div class="card-header-custom">Phân công sinh viên</div>
             <div class="card-body">
-                @if (Model.LecturerOptions.Count == 0 || Model.StudentOptions.Count == 0)
+                @if (!Model.CanEdit || Model.LecturerOptions.Count == 0 || Model.StudentOptions.Count == 0)
                 {
                     <div class="alert alert-warning mb-0">Cần có quota giảng viên và tài khoản sinh viên đang hoạt động để phân công.</div>
                 }
@@ -80,8 +94,8 @@
                             <select name="StudentUserId" asp-items="Model.StudentOptions" class="form-select" required></select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Lý do xin vượt quota (nếu cần)</label>
-                            <input name="ExceptionReason" maxlength="1000" class="form-control" placeholder="Bắt buộc khi giảng viên đã đủ quota">
+                            <label class="form-label">Lý do gán thủ công / xin vượt quota</label>
+                            <input name="ExceptionReason" maxlength="1000" class="form-control" placeholder="Bắt buộc nếu vượt quota hoặc chưa khớp chuyên môn">
                         </div>
                         <div class="col-12">
                             <button type="submit" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Phân công / gửi xin duyệt</button>
@@ -158,21 +172,25 @@
                                     case LecturerAssignmentStatuses.ApprovedException:
                                         <span class="badge bg-primary">Đã duyệt ngoại lệ</span>
                                         break;
+                                    case LecturerAssignmentStatuses.Cancelled:
+                                        <span class="badge bg-secondary">Đã hủy phân công</span>
+                                        break;
                                     default:
                                         <span class="badge bg-secondary">Từ chối ngoại lệ</span>
                                         break;
                                 }
                             </td>
                             <td>
+                                @if (assignment.LastChangeReason is not null) { <div class="small mb-1">@assignment.LastChangeReason</div> }
                                 @if (!string.IsNullOrWhiteSpace(assignment.ExceptionReason))
                                 {
                                     <div>@assignment.ExceptionReason</div>
                                     @if (assignment.ReviewedAt.HasValue)
                                     {
-                                        <small class="text-muted">@(assignment.ReviewedByName ?? "Quản lý") · @assignment.ReviewedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                                        <small class="text-muted">@(assignment.ReviewedByName ?? "Quản lý") · @assignment.ReviewedAt.Value.AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ Việt Nam)</small>
                                     }
                                 }
-                                else
+                                else if (assignment.LastChangeReason is null)
                                 {
                                     <span class="text-muted">—</span>
                                 }
@@ -184,18 +202,35 @@
                                         <form asp-action="ReviewException" method="post">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@assignment.Id">
+                                            <input type="hidden" name="revision" value="@assignment.Revision">
                                             <input type="hidden" name="approve" value="true">
                                             <button type="submit" class="btn btn-sm btn-success">Duyệt</button>
                                         </form>
                                         <form asp-action="ReviewException" method="post">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@assignment.Id">
+                                            <input type="hidden" name="revision" value="@assignment.Revision">
                                             <input type="hidden" name="approve" value="false">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
                                         </form>
                                     </div>
                                 }
-                                else
+                                @if (assignment.CanAdjust)
+                                {
+                                    <details class="mt-2">
+                                        <summary>Đổi / hủy phân công</summary>
+                                        <form asp-action="AdjustAssignment" method="post" class="mt-2">
+                                            <input type="hidden" name="id" value="@assignment.Id" />
+                                            <input type="hidden" name="revision" value="@assignment.Revision" />
+                                            <select name="lecturerUserId" asp-items="Model.LecturerOptions" class="form-select form-select-sm mb-2" aria-label="Giảng viên thay thế"><option value="">Chọn GV thay thế (nếu đổi)</option></select>
+                                            <input name="reason" class="form-control form-control-sm mb-2" maxlength="1000" required placeholder="Lý do điều chỉnh" aria-label="Lý do điều chỉnh" />
+                                            <p class="small text-muted">Đổi sang GV đã đủ quota sẽ chuyển phân công sang chờ duyệt ngoại lệ.</p>
+                                            <button class="btn btn-sm btn-outline-primary" name="cancel" value="false">Đổi GV</button>
+                                            <button class="btn btn-sm btn-outline-danger" name="cancel" value="true">Hủy phân công</button>
+                                        </form>
+                                    </details>
+                                }
+                                @if (!assignment.CanAdjust && !assignment.CanReview)
                                 {
                                     <span class="text-muted">—</span>
                                 }
