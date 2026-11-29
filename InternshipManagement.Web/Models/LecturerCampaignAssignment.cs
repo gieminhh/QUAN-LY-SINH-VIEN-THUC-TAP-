@@ -9,6 +9,10 @@ public static class LecturerAssignmentStatuses
     public const string PendingException = "PENDING_EXCEPTION";
     public const string ApprovedException = "APPROVED_EXCEPTION";
     public const string RejectedException = "REJECTED_EXCEPTION";
+    public const string Cancelled = "CANCELLED";
+
+    public static bool IsActive(string status) => status is Assigned or PendingException or ApprovedException;
+    public static bool CountsTowardQuota(string status) => status is Assigned or ApprovedException;
 }
 
 [Table("lecturer_campaign_assignments")]
@@ -49,6 +53,9 @@ public class LecturerCampaignAssignment
 
     [Column("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    [Column("revision")]
+    public int Revision { get; set; }
 
     [ForeignKey(nameof(CampaignId))]
     public virtual Campaign? Campaign { get; set; }

@@ -745,6 +745,12 @@ namespace InternshipManagement.Web.Migrations
                         .HasColumnType("bigint unsigned")
                         .HasColumnName("id");
 
+                    b.Property<string>("ActiveStudentId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasComputedColumnSql("CASE WHEN `status` IN ('ASSIGNED', 'PENDING_EXCEPTION', 'APPROVED_EXCEPTION') THEN `student_user_id` ELSE NULL END", true);
+
                     b.Property<ulong>("CampaignId")
                         .HasColumnType("bigint unsigned")
                         .HasColumnName("campaign_id");
@@ -773,6 +779,11 @@ namespace InternshipManagement.Web.Migrations
                         .HasColumnType("varchar(255)")
                         .HasColumnName("reviewed_by_user_id");
 
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("revision");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -792,6 +803,9 @@ namespace InternshipManagement.Web.Migrations
                     b.HasIndex("ReviewedByUserId");
 
                     b.HasIndex("StudentUserId");
+
+                    b.HasIndex("CampaignId", "ActiveStudentId")
+                        .IsUnique();
 
                     b.HasIndex("CampaignId", "LecturerUserId", "Status");
 
@@ -1163,6 +1177,71 @@ namespace InternshipManagement.Web.Migrations
                         .IsUnique();
 
                     b.ToTable("student_topic_preferences", (string)null);
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SupervisionAssignmentAudit", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<ulong>("AssignmentId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("LecturerId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("PreviousLecturerId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("AssignmentId");
+
+                    b.ToTable("supervision_assignment_audits");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SupervisionPolicy", b =>
+                {
+                    b.Property<ulong>("CampaignId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<bool>("PreferTopicAuthor")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("RequireSpecialtyMatch")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("CampaignId");
+
+                    b.ToTable("supervision_policies");
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.Term", b =>
@@ -2109,6 +2188,30 @@ namespace InternshipManagement.Web.Migrations
                     b.Navigation("Student");
 
                     b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SupervisionAssignmentAudit", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.LecturerCampaignAssignment", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SupervisionPolicy", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.Term", b =>

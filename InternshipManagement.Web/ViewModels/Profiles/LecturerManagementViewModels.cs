@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using InternshipManagement.Web.Models;
+using InternshipManagement.Web.Services.Matching;
 
 namespace InternshipManagement.Web.ViewModels.Profiles;
 
@@ -14,6 +15,10 @@ public class LecturerManagementViewModel
     public List<StudentProfileRowViewModel> StudentProfiles { get; set; } = new();
     public List<LecturerAssignmentRowViewModel> Assignments { get; set; } = new();
     public bool CanReviewExceptions { get; set; }
+    public bool CanEdit { get; set; }
+    public bool PreferTopicAuthor { get; set; }
+    public bool RequireSpecialtyMatch { get; set; }
+    public int PolicyRevision { get; set; } = -1;
 }
 
 public class StudentProfileRowViewModel
@@ -40,6 +45,9 @@ public class LecturerQuotaRowViewModel
 public class LecturerAssignmentRowViewModel
 {
     public ulong Id { get; set; }
+    public int Revision { get; set; }
+    public bool CanAdjust { get; set; }
+    public string? LastChangeReason { get; set; }
     public string LecturerName { get; set; } = string.Empty;
     public string StudentName { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
@@ -48,6 +56,8 @@ public class LecturerAssignmentRowViewModel
     public DateTime? ReviewedAt { get; set; }
     public bool CanReview { get; set; }
 }
+
+public record SupervisionPreviewViewModel(SupervisionPlan Plan, string Token);
 
 public class SetLecturerQuotaViewModel
 {
