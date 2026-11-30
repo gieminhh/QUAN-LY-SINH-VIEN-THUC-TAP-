@@ -1391,6 +1391,89 @@ namespace InternshipManagement.Web.Migrations
                     b.ToTable("topics", (string)null);
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.TopicAssignmentGroup", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("GroupName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("group_name");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_locked");
+
+                    b.Property<ulong>("TopicId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("topic_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TopicId");
+
+                    b.ToTable("topic_assignment_groups");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.TopicAssignmentHistory", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("action");
+
+                    b.Property<ulong?>("AssignmentId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("changed_at");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("changed_by");
+
+                    b.Property<ulong?>("GroupId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("group_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("StudentUserId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("student_user_id");
+
+                    b.Property<ulong>("TopicId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("topic_id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("topic_assignment_histories");
+                });
+
             modelBuilder.Entity("InternshipManagement.Web.Models.TopicAttachment", b =>
                 {
                     b.Property<ulong>("Id")
@@ -1564,6 +1647,20 @@ namespace InternshipManagement.Web.Migrations
                         .HasColumnType("bigint unsigned")
                         .HasColumnName("id");
 
+                    b.Property<DateTime?>("AdjustedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("adjusted_at");
+
+                    b.Property<string>("AdjustedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("adjusted_by");
+
+                    b.Property<string>("AdjustmentReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("adjustment_reason");
+
                     b.Property<DateTime>("AssignedAt")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("assigned_at");
@@ -1571,6 +1668,14 @@ namespace InternshipManagement.Web.Migrations
                     b.Property<ulong>("CampaignId")
                         .HasColumnType("bigint unsigned")
                         .HasColumnName("campaign_id");
+
+                    b.Property<ulong?>("GroupId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("group_id");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_locked");
 
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
@@ -1590,9 +1695,11 @@ namespace InternshipManagement.Web.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StudentUserId");
+                    b.HasIndex("CampaignId");
 
-                    b.HasIndex("CampaignId", "Status");
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("StudentUserId");
 
                     b.HasIndex("TopicId", "StudentUserId")
                         .IsUnique();
@@ -2259,6 +2366,17 @@ namespace InternshipManagement.Web.Migrations
                     b.Navigation("SourceTopic");
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.TopicAssignmentGroup", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.Topic", "Topic")
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Topic");
+                });
+
             modelBuilder.Entity("InternshipManagement.Web.Models.TopicAttachment", b =>
                 {
                     b.HasOne("InternshipManagement.Web.Models.Topic", "Topic")
@@ -2332,6 +2450,11 @@ namespace InternshipManagement.Web.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("InternshipManagement.Web.Models.TopicAssignmentGroup", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "StudentUser")
                         .WithMany()
                         .HasForeignKey("StudentUserId")
@@ -2344,6 +2467,8 @@ namespace InternshipManagement.Web.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Campaign");
+
+                    b.Navigation("Group");
 
                     b.Navigation("StudentUser");
 

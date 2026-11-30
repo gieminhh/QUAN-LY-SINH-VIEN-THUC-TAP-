@@ -1,0 +1,326 @@
+@using InternshipManagement.Web.Models
+@model InternshipManagement.Web.Controllers.InternshipAllocationsController.AllocationIndexViewModel
+
+@{
+    ViewData["Title"] = "Phân bổ đơn vị thực tập & hạn mức";
+    var totalQuota = Model.PlaceQuotas.Sum(x => x.Quota);
+    var totalAllocated = Model.PlaceQuotas.Sum(x => x.AllocatedCount);
+    var totalRemaining = Model.PlaceQuotas.Sum(x => x.RemainingSlots);
+    var unallocatedStudentsCount = Model.Students.Count(s => s.AllocatedPlaceId == null);
+}
+
+<div class="page-container">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <h4 class="fw-bold text-primary mb-1">
+                <i class="bi bi-diagram-3 me-2"></i>@ViewData["Title"]
+            </h4>
+            <div class="text-muted small">
+                Theo dõi hạn mức tiếp nhận theo doanh nghiệp và phân bổ sinh viên tham gia đợt thực tập
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+            <i class="bi bi-check-circle me-1"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Filter Card -->
+    <div class="card card-custom p-3 mb-3">
+        <form method="get" asp-action="Index" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <select name="campaignId" asp-items="ViewBag.Campaigns" class="form-select form-select-sm">
+                    <option value="">-- Chọn đợt thực tập --</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" name="search" class="form-control"
+                           placeholder="Tên SV, email, lớp, đơn vị..." value="@Model.Search" />
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <select name="allocationFilter" class="form-select form-select-sm">
+                    <option value="ALL" selected="@(Model.AllocationFilter == "ALL")">-- Tất cả sinh viên --</option>
+                    <option value="UNALLOCATED" selected="@(Model.AllocationFilter == "UNALLOCATED")">Chưa phân bổ đơn vị</option>
+                    <option value="ALLOCATED" selected="@(Model.AllocationFilter == "ALLOCATED")">Đã phân bổ đơn vị</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100" title="Áp dụng bộ lọc">
+                    <i class="bi bi-funnel me-1"></i>Lọc
+                </button>
+                <a asp-action="Index" asp-route-campaignId="@Model.SelectedCampaignId"
+                   class="btn btn-sm btn-outline-secondary" title="Xóa bộ lọc">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    @if (!Model.SelectedCampaignId.HasValue)
+    {
+        <div class="card card-custom p-4 text-center text-muted small">
+            Chưa có đợt thực tập nào trong hệ thống.
+        </div>
+    }
+    else
+    {
+        <!-- Quota Overview -->
+        <div class="card card-custom mb-3">
+            <div class="card-header-custom d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>Tổng hợp hạn mức đơn vị thực tập (@Model.PlaceQuotas.Count đơn vị)</span>
+                <span class="small text-muted">
+                    Tổng chỉ tiêu: <strong class="text-dark">@totalQuota</strong> |
+                    Đã phân bổ: <strong class="text-primary">@totalAllocated</strong> |
+                    Còn trống: <strong class="text-success">@totalRemaining</strong>
+                </span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Doanh nghiệp / Đơn vị</th>
+                            <th>Vị trí đã duyệt trong đợt</th>
+                            <th class="text-center">Tình trạng hợp tác</th>
+                            <th class="text-center">Hạn mức</th>
+                            <th class="text-center">Đã nhận</th>
+                            <th class="text-center">Còn trống</th>
+                            <th style="width: 180px;">Tỷ lệ lấp đầy</th>
+                        </tr>
+                    </thead>
+                    <tbody class="small">
+                        @if (Model.PlaceQuotas.Any())
+                        {
+                            @foreach (var q in Model.PlaceQuotas)
+                            {
+                                var percent = q.Quota > 0 ? Math.Min(100, (int)Math.Round(q.AllocatedCount * 100.0 / q.Quota)) : 0;
+                                var barClass = q.Quota == 0 ? "bg-secondary"
+                                    : q.RemainingSlots == 0 ? "bg-danger"
+                                    : percent >= 80 ? "bg-warning"
+                                    : "bg-success";
+                                <tr>
+                                    <td class="fw-semibold">@q.PlaceName</td>
+                                    <td>
+                                        @if (q.ApprovedPositions.Any())
+                                        {
+                                            <span>@string.Join(", ", q.ApprovedPositions)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Chưa có vị trí được duyệt</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge @(q.IsActive && q.CooperationStatus == BusinessCooperationStatuses.ActivePartner ? "bg-success" : "bg-secondary")">
+                                            @BusinessCooperationStatuses.GetLabel(q.CooperationStatus)
+                                        </span>
+                                    </td>
+                                    <td class="text-center fw-semibold">@q.Quota</td>
+                                    <td class="text-center text-primary fw-semibold">@q.AllocatedCount</td>
+                                    <td class="text-center">
+                                        <span class="badge @(q.RemainingSlots > 0 ? "bg-success" : "bg-light text-muted border")">
+                                            @q.RemainingSlots chỗ
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height: 6px;">
+                                                <div class="progress-bar @barClass" style="width: @percent%"></div>
+                                            </div>
+                                            <span class="text-muted" style="min-width: 34px;">@percent%</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-3">
+                                    Chưa có dữ liệu đơn vị thực tập.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Bulk Allocation & Student List -->
+        <form asp-action="Allocate" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="campaignId" value="@Model.SelectedCampaignId" />
+
+            <div class="card card-custom p-3 mb-3">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold mb-1">
+                            Đơn vị thực tập tiếp nhận <span class="text-danger">*</span>
+                        </label>
+                        <select name="internshipPlaceId" asp-items="ViewBag.TargetPlaces"
+                                class="form-select form-select-sm" required>
+                            <option value="">-- Chọn doanh nghiệp còn hạn mức --</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold mb-1">
+                            Vị trí thực tập (tùy chọn)
+                        </label>
+                        <input type="text" name="positionTitle" class="form-control form-control-sm"
+                               placeholder="Để trống sẽ lấy vị trí gợi ý của DN" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">
+                            <i class="bi bi-person-check me-1"></i> Phân bổ SV đã chọn
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-custom">
+                <div class="card-header-custom d-flex justify-content-between align-items-center">
+                    <span>Danh sách sinh viên trong đợt (@Model.Students.Count SV)</span>
+                    <span class="small text-muted">
+                        Chưa phân bổ (trong danh sách lọc): <strong>@unallocatedStudentsCount</strong> SV
+                    </span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th style="width: 36px;" class="text-center">
+                                    <input type="checkbox" id="selectAllStudents" class="form-check-input" title="Chọn tất cả SV chưa phân bổ" />
+                                </th>
+                                <th>Sinh viên</th>
+                                <th>Lớp / Ngành</th>
+                                <th>Đơn vị được phân bổ</th>
+                                <th>Vị trí</th>
+                                <th class="text-center">Trạng thái</th>
+                                <th class="text-end pe-3">Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody class="small">
+                            @if (Model.Students.Any())
+                            {
+                                @foreach (var st in Model.Students)
+                                {
+                                    var isAllocated = st.AllocatedPlaceId.HasValue;
+                                    <tr>
+                                        <td class="text-center">
+                                            @if (!isAllocated)
+                                            {
+                                                <input type="checkbox" name="studentIds" value="@st.StudentId"
+                                                       class="form-check-input student-checkbox" />
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-check2 text-success"></i>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">@st.FullName</div>
+                                            @if (!string.IsNullOrWhiteSpace(st.Email))
+                                            {
+                                                <div class="text-muted">@st.Email</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div>@(st.ClassName ?? "—")</div>
+                                            @if (!string.IsNullOrWhiteSpace(st.MajorName))
+                                            {
+                                                <div class="text-muted">@st.MajorName</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (isAllocated)
+                                            {
+                                                <span class="fw-semibold text-primary">@st.AllocatedPlaceName</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">Chưa phân bổ</span>
+                                            }
+                                        </td>
+                                        <td>@(st.PositionTitle ?? "—")</td>
+                                        <td class="text-center">
+                                            @if (!isAllocated)
+                                            {
+                                                <span class="badge bg-light text-dark border">Chưa phân bổ</span>
+                                            }
+                                            else if (st.ApprovalStatus == InternshipRegistrationStatuses.Approved)
+                                            {
+                                                <span class="badge bg-success">Đã chốt / Duyệt</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning text-dark">Đã phân bổ (Chờ xác nhận)</span>
+                                            }
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            @if (isAllocated && st.RegistrationId.HasValue && st.ApprovalStatus != InternshipRegistrationStatuses.Approved)
+                                            {
+                                                <button type="submit"
+                                                        formaction="@Url.Action("CancelAllocation", new { id = st.RegistrationId.Value, campaignId = Model.SelectedCampaignId })"
+                                                        formnovalidate
+                                                        onclick="return confirm('Hủy phân bổ của sinh viên này và hoàn lại hạn mức?');"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        title="Hủy phân bổ">
+                                                    <i class="bi bi-x-circle"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">—</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">
+                                        <i class="bi bi-people fs-3 d-block mb-1"></i>
+                                        Không có sinh viên nào phù hợp điều kiện lọc trong đợt này.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('selectAllStudents')?.addEventListener('change', function () {
+            const checked = this.checked;
+            document.querySelectorAll('.student-checkbox').forEach(cb => cb.checked = checked);
+        });
+    </script>
+}
