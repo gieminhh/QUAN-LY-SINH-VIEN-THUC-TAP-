@@ -55,7 +55,7 @@ public class TopicAssignmentService : ITopicAssignmentService
         if (studentRoleId is null)
             throw new InvalidOperationException("Không tìm thấy role sinh viên.");
 
-        var studentsQuery = _db.Users
+        var studentIdsQuery = _db.Users
             .Where(u =>
                 u.MajorId == campaign.MajorId &&
                 _db.UserRoles.Any(r =>
@@ -71,8 +71,7 @@ public class TopicAssignmentService : ITopicAssignmentService
         switch (campaign.MatchingOrder)
         {
             case MatchingOrder.RegistrationTime:
-
-                studentIds = await studentsQuery
+                studentIds = await studentIdsQuery
                     .Select(u => new
                     {
                         u.Id,
@@ -89,12 +88,10 @@ public class TopicAssignmentService : ITopicAssignmentService
                     .ThenBy(s => s.Id)
                     .Select(s => s.Id)
                     .ToListAsync();
-
                 break;
 
             case MatchingOrder.Random:
-
-                studentIds = await studentsQuery
+                studentIds = await studentIdsQuery
                     .OrderBy(u => u.Id)
                     .Select(u => u.Id)
                     .ToListAsync();
@@ -105,7 +102,6 @@ public class TopicAssignmentService : ITopicAssignmentService
                     (studentIds[i], studentIds[j]) =
                         (studentIds[j], studentIds[i]);
                 }
-
                 break;
 
             default:
@@ -113,52 +109,75 @@ public class TopicAssignmentService : ITopicAssignmentService
                     "Thứ tự xét sinh viên không hợp lệ.");
         }
 
-        var noPreferences = new List<string>();
-        var studentsWithPreferences = new List<string>();
+        if (studentIds.Count == 0)
+            return;
 
-        var preferencesByStudent =
-            new Dictionary<string, List<ulong>>();
+        // Tải trạng thái ghép của toàn bộ sinh viên trong một truy vấn,
+        // thay vì truy vấn riêng từng sinh viên.
+        var existingAssignments = await _db.TopicStudentAssignments
+            .Where(a =>
+                a.CampaignId == campaignId &&
+                studentIds.Contains(a.StudentUserId))
+            .ToListAsync();
 
-        foreach (var studentId in studentIds)
-        {
-            var existing = await _db.TopicStudentAssignments
-                .FirstOrDefaultAsync(a =>
-                    a.CampaignId == campaignId &&
-                    a.StudentUserId == studentId);
+        var assignmentByStudent = existingAssignments
+            .GroupBy(a => a.StudentUserId)
+            .ToDictionary(g => g.Key, g => g.First());
 
-            // Không tự động thay đổi cặp đã ghép hoặc đã khóa
-            if (existing?.Status == MatchStatus.Matched ||
-                existing?.IsLocked == true)
+        var eligibleStudentIds = studentIds
+            .Where(studentId =>
             {
-                continue;
-            }
+                if (!assignmentByStudent.TryGetValue(studentId, out var assignment))
+                    return true;
 
-            var preferences = await GetValidPreferencesAsync(
-                studentId, campaignId);
+                // Không tự động thay đổi cặp đã ghép hoặc đã khóa.
+                return assignment.Status != MatchStatus.Matched &&
+                       !assignment.IsLocked;
+            })
+            .ToList();
 
-            if (preferences.Count == 0)
-            {
-                noPreferences.Add(studentId);
-                continue;
-            }
+        if (eligibleStudentIds.Count == 0)
+            return;
 
-            studentsWithPreferences.Add(studentId);
+        // Tải toàn bộ nguyện vọng hợp lệ trong một truy vấn.
+        var preferences = await _db.StudentTopicPreferences
+            .Include(p => p.Topic)
+            .Where(p =>
+                eligibleStudentIds.Contains(p.StudentId) &&
+                p.Topic != null &&
+                p.Topic.CampaignId == campaignId &&
+                p.Topic.ApprovalStatus == TopicApprovalStatuses.Approved)
+            .OrderBy(p => p.Priority)
+            .ToListAsync();
 
-            preferencesByStudent[studentId] = preferences
-                .Select(p => p.TopicId)
-                .ToList();
-        }
+        var preferencesByStudent = preferences
+            .GroupBy(p => p.StudentId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(p => p.TopicId).ToList());
+
+        var noPreferences = eligibleStudentIds
+            .Where(studentId =>
+                !preferencesByStudent.ContainsKey(studentId) ||
+                preferencesByStudent[studentId].Count == 0)
+            .ToList();
+
+        var studentsWithPreferences = eligibleStudentIds
+            .Where(studentId => preferencesByStudent.ContainsKey(studentId) &&
+                                preferencesByStudent[studentId].Count > 0)
+            .ToList();
 
         var preferredTopicIds = preferencesByStudent.Values
             .SelectMany(ids => ids)
             .Distinct()
             .ToList();
 
-        var topics = await _db.Topics
+        // Lấy thông tin đề tài và số lượng đã ghép một lần cho cả chiến dịch.
+        var approvedTopics = await _db.Topics
             .Where(t =>
                 t.CampaignId == campaignId &&
-                t.ApprovalStatus == TopicApprovalStatuses.Approved &&
-                preferredTopicIds.Contains(t.Id))
+                t.ApprovalStatus == TopicApprovalStatuses.Approved)
+            .OrderBy(t => t.Id)
             .Select(t => new
             {
                 t.Id,
@@ -166,30 +185,35 @@ public class TopicAssignmentService : ITopicAssignmentService
             })
             .ToListAsync();
 
-        var currentAssignmentCounts = await _db.TopicStudentAssignments
+        var topicIds = approvedTopics.Select(t => t.Id).ToList();
+
+        var assignmentCounts = await _db.TopicStudentAssignments
             .Where(a =>
                 a.CampaignId == campaignId &&
                 a.Status == MatchStatus.Matched &&
                 a.TopicId.HasValue &&
-                preferredTopicIds.Contains(a.TopicId.Value))
+                topicIds.Contains(a.TopicId.Value))
             .GroupBy(a => a.TopicId!.Value)
             .Select(g => new
             {
                 TopicId = g.Key,
                 Count = g.Count()
             })
-            .ToDictionaryAsync(
-                x => x.TopicId,
-                x => x.Count);
+            .ToDictionaryAsync(x => x.TopicId, x => x.Count);
 
-        var topicCapacities = topics.ToDictionary(
+        var topicById = approvedTopics.ToDictionary(t => t.Id);
+        var remainingCapacity = approvedTopics.ToDictionary(
             t => t.Id,
             t => t.MaxStudents.HasValue
-                ? Math.Max(
-                    0,
-                    t.MaxStudents.Value -
-                    currentAssignmentCounts.GetValueOrDefault(t.Id))
-                : studentsWithPreferences.Count);
+                ? Math.Max(0, t.MaxStudents.Value -
+                    assignmentCounts.GetValueOrDefault(t.Id))
+                : studentIds.Count);
+
+        var topicCapacities = preferredTopicIds
+            .Where(topicById.ContainsKey)
+            .ToDictionary(
+                topicId => topicId,
+                topicId => remainingCapacity[topicId]);
 
         var matching = GreedyMatcher.Match(
             studentsWithPreferences,
@@ -210,6 +234,11 @@ public class TopicAssignmentService : ITopicAssignmentService
 
                 unmatchedStudentIds.Add(studentId);
             }
+            else if (remainingCapacity.ContainsKey(topicId) &&
+                     remainingCapacity[topicId] > 0)
+            {
+                remainingCapacity[topicId]--;
+            }
         }
 
         foreach (var studentId in unmatchedStudentIds)
@@ -220,57 +249,50 @@ public class TopicAssignmentService : ITopicAssignmentService
                 MatchStatus.Unmatched);
         }
 
-        // Xử lý sinh viên không có nguyện vọng
+        // Xử lý sinh viên không có nguyện vọng.
         foreach (var studentId in noPreferences)
         {
             var status = campaign.NoPreferencePolicy switch
             {
                 NoPreferencePolicy.ManualByAdmin =>
                     MatchStatus.PendingManual,
-
                 _ => MatchStatus.Unmatched
             };
 
-            if (campaign.NoPreferencePolicy ==
-                NoPreferencePolicy.RandomFill)
+            if (campaign.NoPreferencePolicy == NoPreferencePolicy.RandomFill)
             {
-                var availableTopics = await _db.Topics
-                    .Where(t =>
-                        t.CampaignId == campaignId &&
-                        t.ApprovalStatus == TopicApprovalStatuses.Approved)
-                    .OrderBy(t => t.Id)
-                    .ToListAsync();
+                var availableTopicIds = approvedTopics
+                    .Where(t => !t.MaxStudents.HasValue ||
+                                remainingCapacity.GetValueOrDefault(t.Id) > 0)
+                    .Select(t => t.Id)
+                    .ToList();
 
-                while (availableTopics.Count > 0)
+                while (availableTopicIds.Count > 0)
                 {
-                    var index = random.Next(availableTopics.Count);
-                    var topic = availableTopics[index];
+                    var index = random.Next(availableTopicIds.Count);
+                    var topicId = availableTopicIds[index];
+                    availableTopicIds.RemoveAt(index);
 
-                    availableTopics.RemoveAt(index);
-
-                    if (topic.MaxStudents.HasValue)
-                    {
-                        var current = await _db.TopicStudentAssignments
-                            .CountAsync(a =>
-                                a.TopicId == topic.Id &&
-                                a.Status == MatchStatus.Matched);
-
-                        if (current >= topic.MaxStudents.Value)
-                            continue;
-                    }
-
-                    var result = await AssignAsync(
-                        studentId,
-                        topic.Id);
+                    var result = await AssignAsync(studentId, topicId);
 
                     if (result.ok)
                     {
                         status = MatchStatus.Matched;
+
+                        if (remainingCapacity.ContainsKey(topicId) &&
+                            remainingCapacity[topicId] > 0)
+                        {
+                            remainingCapacity[topicId]--;
+                        }
+
                         break;
                     }
 
                     if (result.error != "Đề tài đã đủ chỉ tiêu.")
                         throw new InvalidOperationException(result.error);
+
+                    // Nếu có tiến trình khác vừa chiếm chỗ cuối cùng,
+                    // bỏ đề tài này khỏi danh sách để không thử lại.
                 }
             }
 
