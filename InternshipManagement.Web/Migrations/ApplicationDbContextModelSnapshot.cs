@@ -147,6 +147,11 @@ namespace InternshipManagement.Web.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("varchar(256)");
 
+                    b.Property<decimal?>("Gpa4")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)")
+                        .HasColumnName("gpa4");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DoanhNghiepId");
@@ -1435,6 +1440,11 @@ namespace InternshipManagement.Web.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("updated_at");
+
+                    b.Property<decimal?>("RecommendedGpa4")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)")
+                        .HasColumnName("recommended_gpa4");
 
                     b.HasKey("Id");
 

@@ -56,6 +56,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             b.Property(u => u.MajorId).HasColumnName("major_id");
             b.Property(u => u.Skills).HasColumnName("skills");
             b.Property(u => u.Interests).HasColumnName("interests");
+            b.Property(u => u.Gpa4).HasColumnName("gpa4").HasPrecision(3, 2);
             b.Property(u => u.CvStoredFileName).HasColumnName("cv_stored_file_name");
             b.Property(u => u.LecturerSpecialty).HasColumnName("lecturer_specialty");
             b.HasOne(u => u.Major)
@@ -239,6 +240,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         // Topic
         builder.Entity<Topic>(b =>
         {
+            b.Property(t => t.RecommendedGpa4).HasPrecision(3, 2);
             b.ToTable("topics");
             b.Property(t => t.ApprovalStatus)
             .HasDefaultValue(TopicApprovalStatuses.Pending);
