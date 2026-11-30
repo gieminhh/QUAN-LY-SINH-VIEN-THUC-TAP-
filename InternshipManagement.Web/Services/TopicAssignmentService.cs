@@ -293,15 +293,18 @@ public class TopicAssignmentService : ITopicAssignmentService
         ulong topicId)
     {
         await using var tx =
-            await _db.Database.BeginTransactionAsync();
+            await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+
+        var lockedCampaign = await LockCampaignForTopicAsync(topicId);
+        if (!lockedCampaign.HasValue) return (false, "Không tìm thấy đề tài.");
 
         var topic = await _db.Topics
             .FromSqlInterpolated(
                 $"SELECT * FROM topics WHERE id = {topicId} FOR UPDATE")
             .FirstOrDefaultAsync();
 
-        if (topic == null)
-            return (false, "Không tìm thấy đề tài.");
+        if (topic == null || topic.CampaignId != lockedCampaign.Value)
+            return (false, "Đề tài đã thay đổi. Vui lòng tải lại.");
 
         var assignment = await _db.TopicStudentAssignments
             .FirstOrDefaultAsync(a =>
@@ -369,15 +372,18 @@ public class TopicAssignmentService : ITopicAssignmentService
         string? groupName = null)
     {
         await using var tx =
-            await _db.Database.BeginTransactionAsync();
+            await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+
+        var lockedCampaign = await LockCampaignForTopicAsync(topicId);
+        if (!lockedCampaign.HasValue) return new AssignResult(false, "Không tìm thấy đề tài.");
 
         var topic = await _db.Topics
             .FromSqlInterpolated(
                 $"SELECT * FROM topics WHERE id = {topicId} FOR UPDATE")
             .FirstOrDefaultAsync();
 
-        if (topic == null)
-            return new AssignResult(false, "Không tìm thấy đề tài.");
+        if (topic == null || topic.CampaignId != lockedCampaign.Value)
+            return new AssignResult(false, "Đề tài đã thay đổi. Vui lòng tải lại.");
 
         if (!await _scopeService.CanManageCampaignAsync(
             staffUserId,
@@ -711,6 +717,17 @@ public class TopicAssignmentService : ITopicAssignmentService
     // =====================================================
     // GHI LỊCH SỬ ĐIỀU CHỈNH
     // =====================================================
+
+    // Serialize assignments across different topics in one campaign as well as same-topic capacity.
+    private async Task<ulong?> LockCampaignForTopicAsync(ulong topicId)
+    {
+        var campaignId = await _db.Topics.AsNoTracking().Where(t => t.Id == topicId)
+            .Select(t => (ulong?)t.CampaignId).FirstOrDefaultAsync();
+        if (!campaignId.HasValue) return null;
+        var campaigns = await _db.Campaigns.FromSqlInterpolated(
+            $"SELECT * FROM campaigns WHERE id = {campaignId.Value} FOR UPDATE").AsNoTracking().ToListAsync();
+        return campaigns.Count == 0 ? null : campaignId;
+    }
 
     private Task AddHistoryAsync(
         TopicStudentAssignment assignment,
