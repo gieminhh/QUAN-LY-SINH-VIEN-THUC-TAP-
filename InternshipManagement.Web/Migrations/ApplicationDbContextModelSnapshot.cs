@@ -1244,6 +1244,64 @@ namespace InternshipManagement.Web.Migrations
                     b.ToTable("supervision_policies");
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.TaiLieuThucTap", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("DuongDanLuu")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("duong_dan_luu");
+
+                    b.Property<string>("GhiChu")
+                        .HasColumnType("longtext")
+                        .HasColumnName("ghi_chu");
+
+                    b.Property<int>("LoaiTaiLieu")
+                        .HasColumnType("int")
+                        .HasColumnName("loai_tai_lieu");
+
+                    b.Property<DateTime?>("NgayDuyet")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("ngay_duyet");
+
+                    b.Property<DateTime>("NgayTai")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("ngay_tai");
+
+                    b.Property<string>("NguoiDuyetId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("nguoi_duyet_id");
+
+                    b.Property<string>("SinhVienId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("sinh_vien_id");
+
+                    b.Property<string>("TenFileGoc")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("ten_file_goc");
+
+                    b.Property<int>("TrangThai")
+                        .HasColumnType("int")
+                        .HasColumnName("trang_thai");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NguoiDuyetId");
+
+                    b.HasIndex("SinhVienId");
+
+                    b.ToTable("tai_lieu_thuc_tap", (string)null);
+                });
+
             modelBuilder.Entity("InternshipManagement.Web.Models.Term", b =>
                 {
                     b.Property<ulong>("Id")
@@ -2319,6 +2377,24 @@ namespace InternshipManagement.Web.Migrations
                         .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.TaiLieuThucTap", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "NguoiDuyet")
+                        .WithMany()
+                        .HasForeignKey("NguoiDuyetId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "SinhVien")
+                        .WithMany()
+                        .HasForeignKey("SinhVienId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("NguoiDuyet");
+
+                    b.Navigation("SinhVien");
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.Term", b =>

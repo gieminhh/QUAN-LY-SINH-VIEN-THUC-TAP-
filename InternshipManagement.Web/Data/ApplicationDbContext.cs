@@ -31,6 +31,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<InternshipPosition> InternshipPositions => Set<InternshipPosition>();
     public DbSet<DoanhNghiep> DoanhNghieps => Set<DoanhNghiep>();
     public DbSet<HoSoUngTuyen> HoSoUngTuyens => Set<HoSoUngTuyen>();
+    public DbSet<TaiLieuThucTap> TaiLieuThucTaps => Set<TaiLieuThucTap>();
 
     public DbSet<TopicStudentAssignment> TopicStudentAssignments => Set<TopicStudentAssignment>();
     public DbSet<TopicAssignmentHistory> TopicAssignmentHistories => Set<TopicAssignmentHistory>();
@@ -483,6 +484,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
              .WithMany(u => u.HoSoUngTuyens)
              .HasForeignKey(h => h.SinhVienId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<TaiLieuThucTap>(b =>
+        {
+            b.ToTable("tai_lieu_thuc_tap");
+            b.HasIndex(t => t.SinhVienId);
+            b.HasOne(t => t.SinhVien)
+             .WithMany()
+             .HasForeignKey(t => t.SinhVienId)
+             .OnDelete(DeleteBehavior.Restrict);
+            b.HasOne(t => t.NguoiDuyet)
+             .WithMany()
+             .HasForeignKey(t => t.NguoiDuyetId)
+             .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }
