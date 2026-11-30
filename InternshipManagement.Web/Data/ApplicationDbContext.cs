@@ -36,7 +36,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<TopicAssignmentHistory> TopicAssignmentHistories => Set<TopicAssignmentHistory>();
     public DbSet<TopicAssignmentGroup> TopicAssignmentGroups => Set<TopicAssignmentGroup>();
     public DbSet<StudentTopicPreference> StudentTopicPreferences => Set<StudentTopicPreference>();
-
+    public DbSet<CampaignParticipant> CampaignParticipants => Set<CampaignParticipant>();
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
