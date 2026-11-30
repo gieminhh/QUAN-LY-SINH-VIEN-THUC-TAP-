@@ -241,12 +241,11 @@ public class TopicAssignmentService : ITopicAssignmentService
             }
         }
 
+        var statusesToPersist = new Dictionary<string, MatchStatus>();
+
         foreach (var studentId in unmatchedStudentIds)
         {
-            await SetUnmatchedStatusAsync(
-                studentId,
-                campaignId,
-                MatchStatus.Unmatched);
+            statusesToPersist[studentId] = MatchStatus.Unmatched;
         }
 
         // Xử lý sinh viên không có nguyện vọng.
@@ -290,20 +289,20 @@ public class TopicAssignmentService : ITopicAssignmentService
 
                     if (result.error != "Đề tài đã đủ chỉ tiêu.")
                         throw new InvalidOperationException(result.error);
-
-                    // Nếu có tiến trình khác vừa chiếm chỗ cuối cùng,
-                    // bỏ đề tài này khỏi danh sách để không thử lại.
                 }
             }
 
             if (status != MatchStatus.Matched)
             {
-                await SetUnmatchedStatusAsync(
-                    studentId,
-                    campaignId,
-                    status);
+                statusesToPersist[studentId] = status;
             }
         }
+
+        // Cập nhật trạng thái các sinh viên chưa được ghép trong một lần lưu.
+        await SetUnmatchedStatusesAsync(
+            statusesToPersist,
+            campaignId,
+            assignmentByStudent);
     }
 
     // =====================================================
@@ -692,39 +691,42 @@ public class TopicAssignmentService : ITopicAssignmentService
     // CẬP NHẬT TRẠNG THÁI CHƯA ĐƯỢC GHÉP
     // =====================================================
 
-    private async Task SetUnmatchedStatusAsync(
-        string studentId,
+    private async Task SetUnmatchedStatusesAsync(
+        IReadOnlyDictionary<string, MatchStatus> statuses,
         ulong campaignId,
-        MatchStatus status)
+        IReadOnlyDictionary<string, TopicStudentAssignment> existingAssignments)
     {
-        var assignment = await _db.TopicStudentAssignments
-            .FirstOrDefaultAsync(a =>
-                a.CampaignId == campaignId &&
-                a.StudentUserId == studentId);
-
-        if (assignment?.IsLocked == true ||
-            assignment?.Status == MatchStatus.Matched)
-        {
+        if (statuses.Count == 0)
             return;
-        }
 
-        if (assignment == null)
+        foreach (var (studentId, status) in statuses)
         {
-            assignment = new TopicStudentAssignment
+            existingAssignments.TryGetValue(studentId, out var assignment);
+
+            if (assignment?.IsLocked == true ||
+                assignment?.Status == MatchStatus.Matched)
             {
-                CampaignId = campaignId,
-                StudentUserId = studentId,
-                TopicId = null,
-                Status = status
-            };
+                continue;
+            }
 
-            _db.TopicStudentAssignments.Add(assignment);
-        }
-        else
-        {
-            assignment.TopicId = null;
-            assignment.GroupId = null;
-            assignment.Status = status;
+            if (assignment == null)
+            {
+                assignment = new TopicStudentAssignment
+                {
+                    CampaignId = campaignId,
+                    StudentUserId = studentId,
+                    TopicId = null,
+                    Status = status
+                };
+
+                _db.TopicStudentAssignments.Add(assignment);
+            }
+            else
+            {
+                assignment.TopicId = null;
+                assignment.GroupId = null;
+                assignment.Status = status;
+            }
         }
 
         await _db.SaveChangesAsync();
