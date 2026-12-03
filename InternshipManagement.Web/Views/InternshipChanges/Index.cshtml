@@ -1,0 +1,100 @@
+@model InternshipManagement.Web.ViewModels.InternshipChanges.InternshipChangeRequestListViewModel
+@using InternshipManagement.Web.Models
+
+@{
+    ViewData["Title"] = Model.IsReviewer ? "Duyệt yêu cầu thay đổi" : "Yêu cầu thay đổi của tôi";
+}
+
+<div class="page-container">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold text-primary mb-1">@ViewData["Title"]</h4>
+            <div class="text-muted small">Lưu lý do, minh chứng, nội dung trước/sau và kết quả xét duyệt.</div>
+        </div>
+        @if (!Model.IsReviewer)
+        {
+            <a asp-action="Create" class="btn btn-primary btn-sm">Gửi yêu cầu thay đổi</a>
+        }
+    </div>
+
+    <div class="card card-custom">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        @if (Model.IsReviewer) { <th>Sinh viên</th> }
+                        <th>Loại / đợt</th>
+                        <th>Trước → Sau</th>
+                        <th>Lý do / minh chứng</th>
+                        <th>Trạng thái / xét duyệt</th>
+                        @if (Model.IsReviewer) { <th>Thao tác</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Requests.Count == 0)
+                    {
+                        <tr><td colspan="@(Model.IsReviewer ? 6 : 4)" class="text-center text-muted py-4">Chưa có yêu cầu thay đổi.</td></tr>
+                    }
+                    @foreach (var request in Model.Requests)
+                    {
+                        <tr>
+                            @if (Model.IsReviewer) { <td>@(request.StudentUser?.FullName ?? request.StudentUser?.UserName)</td> }
+                            <td>
+                                <div>@(request.ChangeType == InternshipChangeTypes.Topic ? "Đổi đề tài" : "Đổi nơi thực tập")</div>
+                                <div class="small text-muted">@(request.Campaign?.Name ?? "—")</div>
+                                <div class="small text-muted">@request.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                            </td>
+                            <td>
+                                <div>@request.OldValueSnapshot</div>
+                                <div class="text-primary">→ @request.RequestedValueSnapshot</div>
+                            </td>
+                            <td>
+                                <div class="text-break">@request.Reason</div>
+                                @if (!string.IsNullOrWhiteSpace(request.OriginalFileName))
+                                {
+                                    <a asp-action="DownloadEvidence" asp-route-id="@request.Id" class="btn btn-outline-primary btn-sm mt-1">
+                                        Tải @request.OriginalFileName
+                                    </a>
+                                }
+                            </td>
+                            <td>
+                                @switch (request.Status)
+                                {
+                                    case InternshipChangeStatuses.Pending: <span class="badge bg-warning text-dark">Chờ duyệt</span>; break;
+                                    case InternshipChangeStatuses.Approved: <span class="badge bg-success">Đã duyệt</span>; break;
+                                    default: <span class="badge bg-danger">Từ chối</span>; break;
+                                }
+                                @if (request.ReviewedAt.HasValue)
+                                {
+                                    <div class="small mt-1">@(request.ReviewedByUser?.FullName ?? request.ReviewedByUser?.UserName)</div>
+                                    <div class="small text-muted">@(request.EffectiveAt.HasValue ? "Có hiệu lực: " + request.EffectiveAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "Đã xét: " + request.ReviewedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(request.ReviewerComment))
+                                {
+                                    <div class="small mt-1">@request.ReviewerComment</div>
+                                }
+                            </td>
+                            @if (Model.IsReviewer)
+                            {
+                                <td>
+                                    @if (request.Status == InternshipChangeStatuses.Pending)
+                                    {
+                                        <form asp-action="Approve" asp-route-id="@request.Id" method="post" class="mb-2">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-success btn-sm">Phê duyệt</button>
+                                        </form>
+                                        <form asp-action="Reject" asp-route-id="@request.Id" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input name="reviewerComment" class="form-control form-control-sm mb-1" maxlength="2000" required placeholder="Lý do từ chối" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Từ chối</button>
+                                        </form>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

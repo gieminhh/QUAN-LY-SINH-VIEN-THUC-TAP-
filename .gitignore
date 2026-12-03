@@ -18,6 +18,9 @@ __pycache__/
 *.pem
 *.key
 
+# Uploaded supporting documents
+/InternshipManagement.Web/App_Data/
+
 # Personal documents, scratch project and generated previews
 /WORKSPACE/
 /test/

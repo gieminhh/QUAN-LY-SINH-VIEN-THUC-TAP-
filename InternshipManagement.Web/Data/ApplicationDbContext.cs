@@ -28,6 +28,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<InternshipPlace> InternshipPlaces => Set<InternshipPlace>();
     public DbSet<InternshipRegistration> InternshipRegistrations => Set<InternshipRegistration>();
     public DbSet<InternshipRegistrationReview> InternshipRegistrationReviews => Set<InternshipRegistrationReview>();
+    public DbSet<InternshipChangeRequest> InternshipChangeRequests => Set<InternshipChangeRequest>();
     public DbSet<InternshipPosition> InternshipPositions => Set<InternshipPosition>();
     public DbSet<DoanhNghiep> DoanhNghieps => Set<DoanhNghiep>();
     public DbSet<HoSoUngTuyen> HoSoUngTuyens => Set<HoSoUngTuyen>();
@@ -438,6 +439,30 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             .WithMany()
             .HasForeignKey(rv => rv.ActorUserId)
             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<InternshipChangeRequest>(b =>
+        {
+            b.ToTable("internship_change_requests");
+            b.HasIndex(r => new { r.CampaignId, r.Status });
+            b.HasIndex(r => new { r.StudentUserId, r.CreatedAt });
+            b.HasIndex(r => new { r.ChangeType, r.SourceId, r.Status });
+            b.HasIndex(r => r.PendingSourceKey).IsUnique();
+
+            b.HasOne(r => r.Campaign)
+             .WithMany()
+             .HasForeignKey(r => r.CampaignId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(r => r.StudentUser)
+             .WithMany()
+             .HasForeignKey(r => r.StudentUserId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(r => r.ReviewedByUser)
+             .WithMany()
+             .HasForeignKey(r => r.ReviewedByUserId)
+             .OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<DoanhNghiep>(b =>

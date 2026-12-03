@@ -1,0 +1,95 @@
+@model InternshipManagement.Web.ViewModels.InternshipChanges.InternshipChangeRequestFormViewModel
+@using InternshipManagement.Web.Models
+
+@{
+    ViewData["Title"] = "Gửi yêu cầu thay đổi";
+}
+
+<div class="page-container">
+    <div class="mb-3">
+        <h4 class="fw-bold text-primary mb-1">Xin đổi đề tài hoặc nơi thực tập</h4>
+        <div class="text-muted small">Yêu cầu sẽ được cán bộ có thẩm quyền xét duyệt trước khi thay đổi có hiệu lực.</div>
+    </div>
+    <div class="card card-custom">
+        <div class="card-body">
+            @if (!Model.SourceOptions.Any())
+            {
+                <div class="alert alert-info mb-0">Bạn chưa có đề tài đã ghép hoặc nơi thực tập đã được duyệt để yêu cầu thay đổi.</div>
+            }
+            else
+            {
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label asp-for="ChangeType" class="form-label fw-semibold">Loại thay đổi</label>
+                        <select asp-for="ChangeType" class="form-select" id="changeType">
+                            <option value="@InternshipChangeTypes.Topic">Đổi đề tài thực tập / đồ án</option>
+                            <option value="@InternshipChangeTypes.InternshipPlace">Đổi đơn vị thực tập</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Source" class="form-label fw-semibold">Đối tượng hiện tại</label>
+                        <select asp-for="Source" class="form-select" id="source">
+                            <option value="">-- Chọn đối tượng --</option>
+                            @foreach (var option in Model.SourceOptions)
+                            {
+                                <option value="@option.Value" data-kind="@option.Value?.Split(':')[0]">@option.Text</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Source" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="TargetId" class="form-label fw-semibold">Giá trị đề nghị</label>
+                        <select asp-for="TargetId" class="form-select" id="target">
+                            <option value="">-- Chọn giá trị mới --</option>
+                            @foreach (var option in Model.TopicOptions)
+                            {
+                                <option value="@option.Value" data-kind="@InternshipChangeTypes.Topic">@option.Text</option>
+                            }
+                            @foreach (var option in Model.PlaceOptions)
+                            {
+                                <option value="@option.Value" data-kind="@InternshipChangeTypes.InternshipPlace">@option.Text</option>
+                            }
+                        </select>
+                        <span asp-validation-for="TargetId" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Reason" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Reason" class="form-control" rows="4" maxlength="4000" required></textarea>
+                        <span asp-validation-for="Reason" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="EvidenceFile" class="form-label fw-semibold"></label>
+                        <input asp-for="EvidenceFile" class="form-control" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+                        <span asp-validation-for="EvidenceFile" class="text-danger"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Gửi yêu cầu</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const typeSelect = document.getElementById('changeType');
+        const sourceSelect = document.getElementById('source');
+        const targetSelect = document.getElementById('target');
+        function filterOptions() {
+            const type = typeSelect.value;
+            for (const option of sourceSelect.options) {
+                if (option.value) option.hidden = option.dataset.kind !== type;
+            }
+            for (const option of targetSelect.options) {
+                if (option.value) option.hidden = option.dataset.kind !== type;
+            }
+            if (sourceSelect.selectedOptions[0]?.dataset.kind !== type) sourceSelect.value = '';
+            if (targetSelect.selectedOptions[0]?.dataset.kind !== type) targetSelect.value = '';
+        }
+        typeSelect.addEventListener('change', filterOptions);
+        filterOptions();
+    </script>
+}
