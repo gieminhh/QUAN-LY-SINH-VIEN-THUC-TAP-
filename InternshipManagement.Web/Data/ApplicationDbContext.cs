@@ -44,6 +44,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.ConfigureParticipation();
         builder.ConfigureMatchingPublication();
         builder.ConfigureSupervision();
+        builder.ConfigureAssignmentChanges();
 
         // Map ASP.NET Core Identity tables
         builder.Entity<ApplicationUser>(b =>
