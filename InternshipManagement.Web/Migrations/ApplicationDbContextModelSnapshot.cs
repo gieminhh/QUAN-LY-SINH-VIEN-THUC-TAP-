@@ -1260,6 +1260,162 @@ namespace InternshipManagement.Web.Migrations
                     b.ToTable("project_registration_groups");
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.ReportSimilarityScan", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<bool>("IsSandbox")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("OwnerPermissionRevision")
+                        .HasColumnType("int");
+
+                    b.Property<ulong>("ReportId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("RequestedById")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<decimal?>("SimilarityPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("SourcesJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId")
+                        .IsUnique();
+
+                    b.HasIndex("RequestedById");
+
+                    b.ToTable("report_similarity_scans");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SimilarityPermissionAudit", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<bool>("Allowed")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<ulong>("ReportId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("ReportId");
+
+                    b.ToTable("similarity_permission_audits");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SimilarityReport", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<bool>("AllowExternalScan")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<ulong>("CampaignId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("PermissionRevision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("varchar(250)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId", "UploadedAt");
+
+                    b.HasIndex("OwnerId", "CampaignId", "Sha256")
+                        .IsUnique();
+
+                    b.ToTable("similarity_reports");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SimilarityReportContent", b =>
+                {
+                    b.Property<ulong>("ReportId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.HasKey("ReportId");
+
+                    b.ToTable("similarity_report_contents");
+                });
+
             modelBuilder.Entity("InternshipManagement.Web.Models.StudentTopicPreference", b =>
                 {
                     b.Property<ulong>("Id")
@@ -2481,6 +2637,70 @@ namespace InternshipManagement.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.ReportSimilarityScan", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.SimilarityReport", "Report")
+                        .WithOne("Scan")
+                        .HasForeignKey("InternshipManagement.Web.Models.ReportSimilarityScan", "ReportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Report");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SimilarityPermissionAudit", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.SimilarityReport", "Report")
+                        .WithMany("PermissionHistory")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Report");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SimilarityReport", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SimilarityReportContent", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.SimilarityReport", "Report")
+                        .WithOne("Content")
+                        .HasForeignKey("InternshipManagement.Web.Models.SimilarityReportContent", "ReportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Report");
+                });
+
             modelBuilder.Entity("InternshipManagement.Web.Models.StudentTopicPreference", b =>
                 {
                     b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "Student")
@@ -2847,6 +3067,15 @@ namespace InternshipManagement.Web.Migrations
                     b.Navigation("Campaigns");
 
                     b.Navigation("RoleScopes");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SimilarityReport", b =>
+                {
+                    b.Navigation("Content");
+
+                    b.Navigation("PermissionHistory");
+
+                    b.Navigation("Scan");
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.Term", b =>

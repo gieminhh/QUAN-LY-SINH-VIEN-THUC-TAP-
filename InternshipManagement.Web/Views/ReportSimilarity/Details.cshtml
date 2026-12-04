@@ -1,0 +1,62 @@
+@model ReportSimilarityDetails
+@{ ViewData["Title"] = "Tương đồng báo cáo"; var report = Model.Report; var scan = report.Scan; }
+<div class="page-container" style="max-width:1000px">
+    <a asp-action="Index">← Danh sách báo cáo</a>
+    <h1 class="h4 mt-3">@report.Title</h1>
+    <p>@report.Owner?.FullName · @report.Campaign?.Name<br /><a asp-action="Download" asp-route-id="@report.Id">@report.FileName</a> · @report.UploadedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ VN)</p>
+    @if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    @if (TempData["ErrorMessage"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+    <p class="text-muted">Mức tương đồng và nguồn tìm thấy chỉ mang tính tham khảo để xem xét trích dẫn. Hệ thống không tự kết luận đạo văn, phát hiện người viết bằng AI hoặc quyết định điểm.</p>
+    @if (!Model.IsConfigured) { <div class="alert alert-info">Copyleaks chưa được cấu hình. Không thể gửi lần kiểm tra mới; hệ thống không tạo tỷ lệ mô phỏng thay cho kết quả thật.</div> }
+    <div class="card-custom p-4 mb-3">
+        <h2 class="h5">Quyền đối với tài liệu</h2>
+        <p>@(report.AllowExternalScan ? "Chủ tài liệu đã cho phép gửi kiểm tra qua Copyleaks." : "Chủ tài liệu chưa cấp hoặc đã thu hồi quyền gửi kiểm tra.")</p>
+        @if (Model.IsOwner)
+        {
+            <form asp-action="Permission" asp-route-id="@report.Id" method="post">
+                <input type="hidden" name="revision" value="@report.PermissionRevision" />
+                <input type="hidden" name="allow" value="@((!report.AllowExternalScan).ToString().ToLowerInvariant())" />
+                <button class="btn btn-outline-primary">@(report.AllowExternalScan ? "Thu hồi quyền gửi mới" : "Cho phép gửi sang Copyleaks")</button>
+            </form>
+            <p class="small text-muted mt-2 mb-0">Thu hồi quyền ngăn lần gửi mới; không hủy tài liệu đang xử lý hoặc đã gửi tới Copyleaks.</p>
+        }
+        <details class="mt-3"><summary>Lịch sử cấp và thu hồi quyền</summary><ul class="mt-2 mb-0">
+            @foreach (var permission in report.PermissionHistory.OrderByDescending(p => p.Id))
+            { <li>@permission.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm") — @(permission.Allowed ? "Chủ tài liệu cấp quyền" : "Chủ tài liệu chưa cấp / thu hồi quyền")</li> }
+        </ul></details>
+    </div>
+    @if (scan is not null)
+    {
+        <div class="card-custom p-4 mb-3">
+            <h2 class="h5">@SimilarityScanStatuses.Label(scan.Status)</h2>
+            @if (scan.IsSandbox) { <div class="alert alert-warning">Chế độ thử nghiệm — dữ liệu mô phỏng từ Copyleaks, không dùng để đánh giá báo cáo.</div> }
+            @if (scan.Status == SimilarityScanStatuses.Completed)
+            {
+                <p class="fs-4">Mức tương đồng: <strong>@scan.SimilarityPercent?.ToString("0.00")%</strong></p>
+                <p class="small text-muted">Cập nhật @scan.UpdatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ VN)</p>
+                <h3 class="h6">Nguồn Internet tìm thấy</h3>
+                @foreach (var source in Model.Sources)
+                {
+                    <div class="border-top py-3">
+                        @if (source.Url is not null) { <a href="@source.Url" target="_blank" rel="noopener noreferrer">@(string.IsNullOrEmpty(source.Title) ? source.Url : source.Title)</a> }
+                        else { <strong>@(string.IsNullOrEmpty(source.Title) ? "Nguồn đối chiếu" : source.Title)</strong> }
+                        <p class="small mb-1">@source.MatchedWords từ tương đồng</p><p style="white-space:pre-wrap">@source.Introduction</p>
+                    </div>
+                }
+                @if (Model.Sources.Count == 0) { <p>Không có nguồn chi tiết trong phản hồi đã nhận.</p> }
+            }
+            else { <p>@(scan.ErrorMessage ?? "Đang chờ Copyleaks xử lý và gửi kết quả. Tải lại trang sau; không cần gửi thêm lần quét.")</p> }
+            <a asp-action="Details" asp-route-id="@report.Id" class="btn btn-outline-primary">Tải lại kết quả</a>
+        </div>
+    }
+    @if (Model.CanScan && (scan is null || scan.Status == SimilarityScanStatuses.Failed))
+    {
+        <form asp-action="Start" asp-route-id="@report.Id" method="post" class="card-custom p-4">
+            <h2 class="h5">@(scan is null ? "Kiểm tra qua Copyleaks" : "Thử gửi lại cùng mã quét")</h2>
+            @if (Model.IsSandbox) { <p class="text-warning">Cấu hình đang ở chế độ thử nghiệm, kết quả sẽ được đánh dấu mô phỏng.</p> }
+            <p>Toàn bộ tệp được gửi sang Copyleaks để đối chiếu nguồn Internet. Hệ thống yêu cầu không thêm tài liệu vào kho chia sẻ, không bật phát hiện văn bản AI và đặt thời gian lưu tại dịch vụ là 24 giờ sau khi xử lý xong; thời điểm xóa phụ thuộc dịch vụ. Quét thật sử dụng hạn mức API của đơn vị.</p>
+            <label class="d-block mb-3"><input type="checkbox" name="consent" value="true" required disabled="@(!Model.IsConfigured)" /> Tôi đồng ý gửi toàn bộ tài liệu này tới Copyleaks để kiểm tra tương đồng.</label>
+            <button class="btn btn-primary" disabled="@(!Model.IsConfigured)">Gửi kiểm tra</button>
+        </form>
+    }
+</div>
