@@ -540,6 +540,7 @@ public async Task<IActionResult> Create(TopicCreateEditViewModel model)
         Objectives = model.Objectives,
         Specialty = model.Specialty,
         Technologies = model.Technologies,
+        RecommendedGpa4 = model.RecommendedGpa4,
         Requirements = model.Requirements,
         TopicType = model.TopicType,
         MaxStudents = model.TopicType == TopicTypes.Individual
@@ -607,6 +608,7 @@ public async Task<IActionResult> Create(TopicCreateEditViewModel model)
             Objectives = topic.Objectives,
             Specialty = topic.Specialty,
             Technologies = topic.Technologies,
+            RecommendedGpa4 = topic.RecommendedGpa4,
             Requirements = topic.Requirements,
             TopicType = topic.TopicType,
             MaxStudents = topic.MaxStudents,
@@ -700,6 +702,7 @@ public async Task<IActionResult> Create(TopicCreateEditViewModel model)
         topic.Objectives = model.Objectives;
         topic.Specialty = model.Specialty;
         topic.Technologies = model.Technologies;
+        topic.RecommendedGpa4 = model.RecommendedGpa4;
         topic.Requirements = model.Requirements;
         topic.TopicType = model.TopicType;
         topic.MaxStudents = model.TopicType == TopicTypes.Individual
@@ -971,6 +974,7 @@ public async Task<IActionResult> Create(TopicCreateEditViewModel model)
             Objectives = topic.Objectives,
             Specialty = topic.Specialty,
             Technologies = topic.Technologies,
+            RecommendedGpa4 = topic.RecommendedGpa4,
             Requirements = topic.Requirements,
             TopicType = topic.TopicType,
             MaxStudents = topic.MaxStudents,

@@ -61,6 +61,10 @@ public class Topic
     [Column("technologies")]
     public string? Technologies { get; set; }
 
+    [Range(typeof(decimal), "0", "4")]
+    [Column("recommended_gpa4")]
+    public decimal? RecommendedGpa4 { get; set; }
+
     [Column("requirements", TypeName = "longtext")]
     public string? Requirements { get; set; }
 
