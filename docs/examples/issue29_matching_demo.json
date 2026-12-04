@@ -1,0 +1,408 @@
+{
+  "SyntheticFixtures": true,
+  "ContainsProductionData": false,
+  "Checks": [
+    {
+      "Name": "capacity-0",
+      "Passed": true,
+      "Explanation": "Chỉ ghép tối đa số chỗ 0/1/nhiều đã khai báo."
+    },
+    {
+      "Name": "trace-replay-0",
+      "Passed": true,
+      "Explanation": "Replay cùng đầu vào phải khớp kết quả ghi CSDL."
+    },
+    {
+      "Name": "capacity-1",
+      "Passed": true,
+      "Explanation": "Chỉ ghép tối đa số chỗ 0/1/nhiều đã khai báo."
+    },
+    {
+      "Name": "trace-replay-1",
+      "Passed": true,
+      "Explanation": "Replay cùng đầu vào phải khớp kết quả ghi CSDL."
+    },
+    {
+      "Name": "equal-registration-time",
+      "Passed": true,
+      "Explanation": "Thời điểm đăng ký bằng nhau: mã sinh viên tăng dần phá hòa."
+    },
+    {
+      "Name": "capacity-3",
+      "Passed": true,
+      "Explanation": "Chỉ ghép tối đa số chỗ 0/1/nhiều đã khai báo."
+    },
+    {
+      "Name": "trace-replay-3",
+      "Passed": true,
+      "Explanation": "Replay cùng đầu vào phải khớp kết quả ghi CSDL."
+    },
+    {
+      "Name": "no-preferences-LeaveUnassigned",
+      "Passed": true,
+      "Explanation": "Không có nguyện vọng: áp dụng đúng chính sách đợt, không tạo thêm chỗ."
+    },
+    {
+      "Name": "no-preferences-ManualByAdmin",
+      "Passed": true,
+      "Explanation": "Không có nguyện vọng: áp dụng đúng chính sách đợt, không tạo thêm chỗ."
+    },
+    {
+      "Name": "no-preferences-RandomFill",
+      "Passed": true,
+      "Explanation": "Không có nguyện vọng: áp dụng đúng chính sách đợt, không tạo thêm chỗ."
+    },
+    {
+      "Name": "no-preferences-SupplementaryRound",
+      "Passed": true,
+      "Explanation": "Không có nguyện vọng: áp dụng đúng chính sách đợt, không tạo thêm chỗ."
+    },
+    {
+      "Name": "preserve-locked-pair",
+      "Passed": true,
+      "Explanation": "Cặp đã chốt được giữ nguyên và chiếm chỉ tiêu."
+    },
+    {
+      "Name": "preference-fallback",
+      "Passed": true,
+      "Explanation": "Lựa chọn đầu đầy: chuyển lựa chọn kế tiếp còn chỗ, không vượt hạn mức."
+    },
+    {
+      "Name": "repeat-matching",
+      "Passed": true,
+      "Explanation": "Chạy lại không đổi cặp đã ghép/khóa hoặc tạo bản ghi trùng."
+    },
+    {
+      "Name": "unapproved-preferences",
+      "Passed": true,
+      "Explanation": "Nguyện vọng tới đề tài chưa được duyệt không được dùng để ghép."
+    },
+    {
+      "Name": "seeded-random-repeatable",
+      "Passed": true,
+      "Explanation": "Cùng seed và dữ liệu tương đương cho cùng thứ tự lựa chọn sinh viên."
+    },
+    {
+      "Name": "same-student-different-topics-concurrency",
+      "Passed": true,
+      "Explanation": "Ghép tay và tự động đồng thời vào hai đề tài khác nhau chỉ tạo một cặp trong đợt."
+    },
+    {
+      "Name": "last-slot-concurrency",
+      "Passed": true,
+      "Explanation": "Hai sinh viên tranh chỗ cuối không thể vượt chỉ tiêu."
+    },
+    {
+      "Name": "manual-scope",
+      "Passed": true,
+      "Explanation": "Đề tài còn chỗ nhưng người không có scope quản lý vẫn không được ghép thủ công."
+    },
+    {
+      "Name": "registration-before-deadline",
+      "Passed": true,
+      "Explanation": "Đăng ký được nhận khi cửa sổ đăng ký đang mở."
+    },
+    {
+      "Name": "ranking-before-deadline",
+      "Passed": true,
+      "Explanation": "GV lưu ưu tiên trong hạn bằng tiêu chí đã nhập."
+    },
+    {
+      "Name": "registration-after-deadline",
+      "Passed": true,
+      "Explanation": "Quá hạn: không thêm đăng ký, giữ đăng ký đã nhận trong hạn."
+    },
+    {
+      "Name": "leave-after-deadline",
+      "Passed": true,
+      "Explanation": "Không rời đăng ký để thay đổi danh sách sau hạn."
+    },
+    {
+      "Name": "ranking-after-deadline",
+      "Passed": true,
+      "Explanation": "Quá hạn: từ chối sửa và giữ nguyên danh sách ưu tiên đã lưu."
+    }
+  ],
+  "Evidence": [
+    {
+      "Case": "capacity-0",
+      "Explanation": "Replay đã đối chiếu với kết quả service/MySQL.",
+      "Results": [
+        {
+          "Student": "capacity0-s1",
+          "TopicId": null,
+          "Status": "Unmatched"
+        },
+        {
+          "Student": "capacity0-s2",
+          "TopicId": null,
+          "Status": "Unmatched"
+        },
+        {
+          "Student": "capacity0-s3",
+          "TopicId": null,
+          "Status": "Unmatched"
+        }
+      ],
+      "Trace": [
+        {
+          "StudentId": "capacity0-s1",
+          "TopicId": 1,
+          "ChoiceOrder": 1,
+          "Decision": "Full",
+          "RemainingBefore": 0,
+          "RemainingAfter": 0,
+          "Explanation": "Đề tài đã hết chỉ tiêu còn lại."
+        },
+        {
+          "StudentId": "capacity0-s1",
+          "TopicId": null,
+          "ChoiceOrder": null,
+          "Decision": "Unmatched",
+          "RemainingBefore": null,
+          "RemainingAfter": null,
+          "Explanation": "Chưa ghép: không có lựa chọn hoặc các lựa chọn đều không còn chỉ tiêu hợp lệ."
+        },
+        {
+          "StudentId": "capacity0-s2",
+          "TopicId": 1,
+          "ChoiceOrder": 1,
+          "Decision": "Full",
+          "RemainingBefore": 0,
+          "RemainingAfter": 0,
+          "Explanation": "Đề tài đã hết chỉ tiêu còn lại."
+        },
+        {
+          "StudentId": "capacity0-s2",
+          "TopicId": null,
+          "ChoiceOrder": null,
+          "Decision": "Unmatched",
+          "RemainingBefore": null,
+          "RemainingAfter": null,
+          "Explanation": "Chưa ghép: không có lựa chọn hoặc các lựa chọn đều không còn chỉ tiêu hợp lệ."
+        },
+        {
+          "StudentId": "capacity0-s3",
+          "TopicId": 1,
+          "ChoiceOrder": 1,
+          "Decision": "Full",
+          "RemainingBefore": 0,
+          "RemainingAfter": 0,
+          "Explanation": "Đề tài đã hết chỉ tiêu còn lại."
+        },
+        {
+          "StudentId": "capacity0-s3",
+          "TopicId": null,
+          "ChoiceOrder": null,
+          "Decision": "Unmatched",
+          "RemainingBefore": null,
+          "RemainingAfter": null,
+          "Explanation": "Chưa ghép: không có lựa chọn hoặc các lựa chọn đều không còn chỉ tiêu hợp lệ."
+        }
+      ]
+    },
+    {
+      "Case": "capacity-1",
+      "Explanation": "Replay đã đối chiếu với kết quả service/MySQL.",
+      "Results": [
+        {
+          "Student": "capacity1-s1",
+          "TopicId": 2,
+          "Status": "Matched"
+        },
+        {
+          "Student": "capacity1-s2",
+          "TopicId": null,
+          "Status": "Unmatched"
+        },
+        {
+          "Student": "capacity1-s3",
+          "TopicId": null,
+          "Status": "Unmatched"
+        }
+      ],
+      "Trace": [
+        {
+          "StudentId": "capacity1-s1",
+          "TopicId": 2,
+          "ChoiceOrder": 1,
+          "Decision": "Matched",
+          "RemainingBefore": 1,
+          "RemainingAfter": 0,
+          "Explanation": "Ghép vào lựa chọn đầu tiên còn chỉ tiêu theo thứ tự xét."
+        },
+        {
+          "StudentId": "capacity1-s2",
+          "TopicId": 2,
+          "ChoiceOrder": 1,
+          "Decision": "Full",
+          "RemainingBefore": 0,
+          "RemainingAfter": 0,
+          "Explanation": "Đề tài đã hết chỉ tiêu còn lại."
+        },
+        {
+          "StudentId": "capacity1-s2",
+          "TopicId": null,
+          "ChoiceOrder": null,
+          "Decision": "Unmatched",
+          "RemainingBefore": null,
+          "RemainingAfter": null,
+          "Explanation": "Chưa ghép: không có lựa chọn hoặc các lựa chọn đều không còn chỉ tiêu hợp lệ."
+        },
+        {
+          "StudentId": "capacity1-s3",
+          "TopicId": 2,
+          "ChoiceOrder": 1,
+          "Decision": "Full",
+          "RemainingBefore": 0,
+          "RemainingAfter": 0,
+          "Explanation": "Đề tài đã hết chỉ tiêu còn lại."
+        },
+        {
+          "StudentId": "capacity1-s3",
+          "TopicId": null,
+          "ChoiceOrder": null,
+          "Decision": "Unmatched",
+          "RemainingBefore": null,
+          "RemainingAfter": null,
+          "Explanation": "Chưa ghép: không có lựa chọn hoặc các lựa chọn đều không còn chỉ tiêu hợp lệ."
+        }
+      ]
+    },
+    {
+      "Case": "capacity-3",
+      "Explanation": "Replay đã đối chiếu với kết quả service/MySQL.",
+      "Results": [
+        {
+          "Student": "capacity3-s1",
+          "TopicId": 3,
+          "Status": "Matched"
+        },
+        {
+          "Student": "capacity3-s2",
+          "TopicId": 3,
+          "Status": "Matched"
+        },
+        {
+          "Student": "capacity3-s3",
+          "TopicId": 3,
+          "Status": "Matched"
+        }
+      ],
+      "Trace": [
+        {
+          "StudentId": "capacity3-s1",
+          "TopicId": 3,
+          "ChoiceOrder": 1,
+          "Decision": "Matched",
+          "RemainingBefore": 3,
+          "RemainingAfter": 2,
+          "Explanation": "Ghép vào lựa chọn đầu tiên còn chỉ tiêu theo thứ tự xét."
+        },
+        {
+          "StudentId": "capacity3-s2",
+          "TopicId": 3,
+          "ChoiceOrder": 1,
+          "Decision": "Matched",
+          "RemainingBefore": 2,
+          "RemainingAfter": 1,
+          "Explanation": "Ghép vào lựa chọn đầu tiên còn chỉ tiêu theo thứ tự xét."
+        },
+        {
+          "StudentId": "capacity3-s3",
+          "TopicId": 3,
+          "ChoiceOrder": 1,
+          "Decision": "Matched",
+          "RemainingBefore": 1,
+          "RemainingAfter": 0,
+          "Explanation": "Ghép vào lựa chọn đầu tiên còn chỉ tiêu theo thứ tự xét."
+        }
+      ]
+    },
+    {
+      "Case": "no-preferences-LeaveUnassigned",
+      "Explanation": "Chính sách no_preference_policy được xử lý ở service, sau bước Greedy.",
+      "Results": [
+        {
+          "Student": "no-pref-0-s1",
+          "TopicId": null,
+          "Status": "Unmatched"
+        },
+        {
+          "Student": "no-pref-0-s2",
+          "TopicId": null,
+          "Status": "Unmatched"
+        },
+        {
+          "Student": "no-pref-0-s3",
+          "TopicId": null,
+          "Status": "Unmatched"
+        }
+      ]
+    },
+    {
+      "Case": "no-preferences-ManualByAdmin",
+      "Explanation": "Chính sách no_preference_policy được xử lý ở service, sau bước Greedy.",
+      "Results": [
+        {
+          "Student": "no-pref-1-s1",
+          "TopicId": null,
+          "Status": "PendingManual"
+        },
+        {
+          "Student": "no-pref-1-s2",
+          "TopicId": null,
+          "Status": "PendingManual"
+        },
+        {
+          "Student": "no-pref-1-s3",
+          "TopicId": null,
+          "Status": "PendingManual"
+        }
+      ]
+    },
+    {
+      "Case": "no-preferences-RandomFill",
+      "Explanation": "Chính sách no_preference_policy được xử lý ở service, sau bước Greedy.",
+      "Results": [
+        {
+          "Student": "no-pref-2-s1",
+          "TopicId": 6,
+          "Status": "Matched"
+        },
+        {
+          "Student": "no-pref-2-s2",
+          "TopicId": null,
+          "Status": "Unmatched"
+        },
+        {
+          "Student": "no-pref-2-s3",
+          "TopicId": null,
+          "Status": "Unmatched"
+        }
+      ]
+    },
+    {
+      "Case": "no-preferences-SupplementaryRound",
+      "Explanation": "Chính sách no_preference_policy được xử lý ở service, sau bước Greedy.",
+      "Results": [
+        {
+          "Student": "no-pref-3-s1",
+          "TopicId": null,
+          "Status": "Unmatched"
+        },
+        {
+          "Student": "no-pref-3-s2",
+          "TopicId": null,
+          "Status": "Unmatched"
+        },
+        {
+          "Student": "no-pref-3-s3",
+          "TopicId": null,
+          "Status": "Unmatched"
+        }
+      ]
+    }
+  ],
+  "TraceNote": "ChoiceOrder là vị trí trong danh sách đầu vào Greedy, không phải số NV gốc nếu service đã lọc NV không hợp lệ."
+}
