@@ -9,6 +9,7 @@ public static class InternshipReviewActions
     public const string Resubmitted = "RESUBMITTED";
     public const string Approved = "APPROVED";
     public const string Rejected = "REJECTED";
+    public const string ChangeApproved = "CHANGE_APPROVED";
 }
 
 [Table("internship_registration_reviews")]
