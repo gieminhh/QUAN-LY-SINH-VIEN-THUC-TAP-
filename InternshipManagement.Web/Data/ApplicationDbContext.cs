@@ -513,6 +513,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.Entity<TaiLieuThucTap>(b =>
         {
             b.ToTable("tai_lieu_thuc_tap");
+            b.Property(t => t.ChoPhepDoiChieu)
+                .HasDefaultValue(false)
+                .HasSentinel(false);
             b.HasIndex(t => t.SinhVienId);
             b.HasOne(t => t.SinhVien)
              .WithMany()

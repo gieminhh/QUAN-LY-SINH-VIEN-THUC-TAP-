@@ -1369,6 +1369,12 @@ namespace InternshipManagement.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint unsigned");
 
+                    b.Property<bool>("ChoPhepDoiChieu")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(false)
+                        .HasColumnName("cho_phep_doi_chieu");
+
                     b.Property<string>("DuongDanLuu")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -1395,6 +1401,11 @@ namespace InternshipManagement.Web.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)")
                         .HasColumnName("nguoi_duyet_id");
+
+                    b.Property<string>("NoiDungSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("noi_dung_sha256");
 
                     b.Property<string>("SinhVienId")
                         .IsRequired()
