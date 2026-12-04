@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\InternshipManagement.Web\InternshipManagement.Web.csproj" />
+    <Compile Include="../tests/SimilarityFixtures.cs" Link="SimilarityFixtures.cs" />
   </ItemGroup>
 
 </Project>
