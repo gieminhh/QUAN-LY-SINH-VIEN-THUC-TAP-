@@ -1,0 +1,22 @@
+@model WorkMilestoneForm
+@{ ViewData["Title"] = Model.IsWeeklyPlan ? "Kế hoạch tuần" : "Milestone"; WorkProfile? profile = ViewBag.Profile; }
+<div class="page-container" style="max-width:900px">
+    <a asp-action="Index" asp-route-campaignId="@Model.CampaignId" asp-route-studentId="@Model.StudentId">← Kế hoạch & giao việc</a>
+    <h1 class="h4 my-3">@(Model.Id.HasValue ? "Sửa" : "Tạo") @(Model.IsWeeklyPlan ? "kế hoạch tuần" : "milestone")</h1>
+    <p>@profile?.StudentName · @profile?.CampaignName</p>
+    <form asp-action="Milestone" method="post" class="card-custom p-4">
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <input asp-for="Id" type="hidden" /><input asp-for="CampaignId" type="hidden" /><input asp-for="StudentId" type="hidden" />
+        <input asp-for="IsWeeklyPlan" type="hidden" /><input asp-for="Revision" type="hidden" />
+        <div class="mb-3"><label asp-for="Title" class="form-label">Tiêu đề</label><input asp-for="Title" class="form-control" maxlength="250" required /></div>
+        <div class="mb-3"><label asp-for="Description" class="form-label">Mô tả</label><textarea asp-for="Description" class="form-control" rows="3" maxlength="4000"></textarea></div>
+        <div class="mb-3"><label asp-for="ExpectedResult" class="form-label">Kết quả cần đạt</label><textarea asp-for="ExpectedResult" class="form-control" rows="3" maxlength="2000" required></textarea></div>
+        <div class="row g-3 mb-3"><div class="col-sm-6"><label asp-for="StartsOn" class="form-label">@(Model.IsWeeklyPlan ? "Một ngày trong tuần cần lập kế hoạch" : "Ngày bắt đầu")</label><input asp-for="StartsOn" class="form-control" type="date" required /></div>
+        @if (!Model.IsWeeklyPlan) { <div class="col-sm-6"><label asp-for="DueOn" class="form-label">Hạn hoàn thành</label><input asp-for="DueOn" class="form-control" type="date" required /></div> }
+        </div>
+        @if (Model.IsWeeklyPlan) { <p class="small text-muted">Hệ thống tính khoảng thứ Hai–Chủ nhật chứa ngày đã chọn và cắt theo ngày bắt đầu/kết thúc đợt. Mỗi SV có một kế hoạch cho mỗi tuần trong đợt. Không thể thu hẹp khoảng ngày nếu nhiệm vụ hiện có nằm ngoài khoảng mới.</p> }
+        @if (Model.Id.HasValue) { <div class="mb-3"><label asp-for="Reason" class="form-label">Lý do điều chỉnh</label><textarea asp-for="Reason" class="form-control" rows="2" maxlength="1000" required></textarea></div> }
+        <button class="btn btn-primary">Lưu @(Model.IsWeeklyPlan ? "kế hoạch tuần" : "milestone")</button>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

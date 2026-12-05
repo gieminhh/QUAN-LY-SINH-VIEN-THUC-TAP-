@@ -1,0 +1,22 @@
+@model WorkTaskDetail
+@{ var task = Model.Task; var milestone = task.Milestone!; ViewData["Title"] = task.Title; }
+<div class="page-container" style="max-width:1000px">
+    <a asp-action="Index" asp-route-campaignId="@milestone.CampaignId" asp-route-studentId="@milestone.StudentId">← Kế hoạch & giao việc</a>
+    <h1 class="h4 my-3">@task.Title</h1>
+    @if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    <div class="card-custom p-4 mb-3">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Người thực hiện</dt><dd class="col-sm-9">@milestone.Student?.FullName</dd>
+            <dt class="col-sm-3">Đợt / Mốc</dt><dd class="col-sm-9">@milestone.Campaign?.Name · @milestone.Title</dd>
+            <dt class="col-sm-3">Mô tả</dt><dd class="col-sm-9" style="white-space:pre-wrap">@task.Description</dd>
+            <dt class="col-sm-3">Kết quả cần đạt</dt><dd class="col-sm-9" style="white-space:pre-wrap">@task.ExpectedResult</dd>
+            <dt class="col-sm-3">Thời gian</dt><dd class="col-sm-9">@task.StartsOn.ToString("dd/MM/yyyy") – @task.DueOn.ToString("dd/MM/yyyy") (hết ngày, giờ VN)</dd>
+            <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">@WorkTaskStatuses.Label(task.Status) @if (Model.IsOverdue) { <span class="badge bg-danger">Quá hạn</span> }</dd>
+            @if (task.CompletedAt.HasValue) { <dt class="col-sm-3">Hoàn thành lúc</dt><dd class="col-sm-9">@task.CompletedAt.Value.AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ VN)</dd> }
+        </dl>
+        @if (Model.CanEdit) { <a asp-action="TaskForm" asp-route-id="@task.Id" class="btn btn-primary mt-3">Sửa nhiệm vụ / cập nhật trạng thái</a> }
+    </div>
+    <section class="card-custom p-4"><h2 class="h5">Lịch sử nhiệm vụ (tối đa 50 lần gần nhất)</h2>
+        @foreach (var entry in Model.History) { <div class="border-top py-3"><strong>@entry.Summary</strong><br /><small>@entry.ActorName · @entry.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ VN)</small><p class="mb-0" style="white-space:pre-wrap">@entry.Reason</p></div> }
+    </section>
+</div>
