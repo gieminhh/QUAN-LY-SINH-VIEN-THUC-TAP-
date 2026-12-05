@@ -57,6 +57,7 @@ builder.Services.AddScoped<ITopicAssignmentService, TopicAssignmentService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<MatchingPublicationService>();
 builder.Services.AddScoped<SupervisionService>();
+builder.Services.AddScoped<WorkPlanningService>();
 
 // Authorization Policies
 builder.Services.AddAuthorization(options =>
