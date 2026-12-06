@@ -1,0 +1,60 @@
+@model AssignmentChangeForm
+@{ ViewData["Title"] = "Gửi yêu cầu xin đổi"; }
+<div class="page-container">
+    <h1 class="h4 mb-3">Gửi yêu cầu xin đổi</h1>
+    <p class="text-muted">Chọn loại thay đổi và hồ sơ hiện tại, rồi chọn nơi đến và nêu lý do. Mỗi loại chỉ có một yêu cầu chờ duyệt trong một đợt.</p>
+    <div class="d-flex gap-2 mb-3">
+        <a asp-action="Create" asp-route-kind="TOPIC" class="btn @(Model.Kind == AssignmentChangeKinds.Topic ? "btn-primary" : "btn-outline-primary")">Đổi đề tài</a>
+        <a asp-action="Create" asp-route-kind="INTERNSHIP_PLACE" class="btn @(Model.Kind == AssignmentChangeKinds.InternshipPlace ? "btn-primary" : "btn-outline-primary")">Đổi đơn vị thực tập</a>
+    </div>
+    <div class="card-custom p-4 mb-3">
+        <form method="get" asp-action="Create" class="row g-3">
+            <input type="hidden" name="kind" value="@Model.Kind" />
+            <div class="col-md-10">
+                <label for="sourceId" class="form-label">Phân công / hồ sơ hiện tại</label>
+                <select name="sourceId" id="sourceId" class="form-select">
+                    <option value="0">Chọn hồ sơ mặc định của loại thay đổi</option>
+                    @foreach (var item in Model.Sources) { <option value="@item.Value" selected="@(item.Value == Model.SourceId.ToString())">@item.Text</option> }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary w-100">Tải lựa chọn</button></div>
+        </form>
+    </div>
+    @if (Model.Sources.Count == 0)
+    {
+        <div class="alert alert-info">Bạn chưa có phân công đề tài hoặc hồ sơ thực tập đã duyệt thuộc loại đã chọn.</div>
+    }
+    else
+    {
+        <form method="post" asp-action="Create" enctype="multipart/form-data" class="card-custom p-4">
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <input type="hidden" asp-for="Kind" /><input type="hidden" asp-for="SourceId" />
+            <p><strong>Đang xin đổi:</strong> @Model.Sources.FirstOrDefault(s => s.Value == Model.SourceId.ToString())?.Text</p>
+            <div class="mb-3">
+                <label asp-for="TargetValueId" class="form-label">@(Model.Kind == AssignmentChangeKinds.Topic ? "Đề tài mới" : "Đơn vị thực tập mới")</label>
+                <select asp-for="TargetValueId" asp-items="Model.Targets" class="form-select" required><option value="">Chọn nơi đến</option></select>
+            </div>
+            @if (Model.Kind == AssignmentChangeKinds.Topic)
+            {
+                <div class="mb-3">
+                    <label asp-for="TargetGroupId" class="form-label">Nhóm của đề tài mới</label>
+                    <select asp-for="TargetGroupId" asp-items="Model.Groups" class="form-select"><option value="">Không dùng nhóm (đề tài cá nhân)</option></select>
+                    <div class="form-text">Với đề tài theo nhóm, chọn đúng nhóm đang mở của đề tài đó. Thay đổi chỉ áp dụng cho bạn.</div>
+                </div>
+            }
+            <div class="mb-3">
+                <label asp-for="Reason" class="form-label">Lý do xin đổi <span class="text-danger">*</span></label>
+                <textarea asp-for="Reason" class="form-control" rows="4" maxlength="2000" required></textarea>
+                <span asp-validation-for="Reason" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Document" class="form-label">Tài liệu minh chứng (nếu có)</label>
+                <input asp-for="Document" type="file" class="form-control" accept=".pdf,.docx,.png,.jpg,.jpeg" />
+                <div class="form-text">PDF, DOCX, PNG hoặc JPG, tối đa 10 MB. Chỉ bạn và người có quyền xử lý yêu cầu được tải tài liệu.</div>
+            </div>
+            <p class="small text-muted">Yêu cầu do giảng viên hướng dẫn đang phụ trách hoặc cán bộ quản lý có phạm vi phù hợp xử lý. Thay đổi có hiệu lực ngay khi được duyệt.</p>
+            <div class="d-flex gap-2"><button class="btn btn-primary">Gửi yêu cầu</button><a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a></div>
+        </form>
+    }
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,59 @@
+@model AssignmentChangeDetails
+@{
+    var request = Model.Request;
+    ViewData["Title"] = $"Yêu cầu xin đổi #{request.Id}";
+    string Time(DateTime value) => value.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss");
+}
+<div class="page-container">
+    <a asp-action="Index">← Danh sách yêu cầu</a>
+    <h1 class="h4 mt-3">Yêu cầu #@request.Id — @AssignmentChangeKinds.Label(request.Kind)</h1>
+    @if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    @if (TempData["ErrorMessage"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+    <div class="card-custom p-4 my-3">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Sinh viên</dt><dd class="col-sm-9">@request.Student?.FullName</dd>
+            <dt class="col-sm-3">Đợt</dt><dd class="col-sm-9">@request.Campaign?.Name</dd>
+            <dt class="col-sm-3">Trạng thái</dt><dd class="col-sm-9">@AssignmentChangeStatuses.Label(request.Status)</dd>
+            <dt class="col-sm-3">Giá trị trước</dt><dd class="col-sm-9">@request.PreviousLabel (ID: @request.PreviousValueId)</dd>
+            <dt class="col-sm-3">Đề nghị chuyển sang</dt><dd class="col-sm-9">@request.TargetLabel (ID: @request.TargetValueId) @if (request.TargetGroupId.HasValue) { <span>— Nhóm #@request.TargetGroupId</span> }</dd>
+            <dt class="col-sm-3">Lý do</dt><dd class="col-sm-9" style="white-space: pre-wrap">@request.Reason</dd>
+            <dt class="col-sm-3">Ngày gửi (giờ VN)</dt><dd class="col-sm-9">@Time(request.SubmittedAt)</dd>
+            <dt class="col-sm-3">Tài liệu</dt><dd class="col-sm-9">@if (Model.DocumentName is not null) { <a asp-action="Download" asp-route-id="@request.Id">@Model.DocumentName</a> } else { <span>Không đính kèm</span> }</dd>
+            @if (request.ReviewedAt.HasValue)
+            {
+                <dt class="col-sm-3">Người xử lý</dt><dd class="col-sm-9">@request.ReviewedBy?.FullName — @Time(request.ReviewedAt.Value)</dd>
+                <dt class="col-sm-3">Nhận xét</dt><dd class="col-sm-9" style="white-space: pre-wrap">@request.ReviewComment</dd>
+            }
+            <dt class="col-sm-3">Hiệu lực thay đổi</dt><dd class="col-sm-9">@(request.EffectiveAt.HasValue ? Time(request.EffectiveAt.Value) + " (giờ VN)" : "Chưa có thay đổi được áp dụng")</dd>
+        </dl>
+    </div>
+    @if (Model.CanReview)
+    {
+        <form asp-action="Review" asp-route-id="@request.Id" method="post" class="card-custom p-4 mb-3">
+            <h2 class="h5">Xét duyệt yêu cầu</h2>
+            <input type="hidden" name="revision" value="@request.Revision" />
+            <label for="comment" class="form-label">Nhận xét (bắt buộc khi từ chối)</label>
+            <textarea id="comment" name="comment" class="form-control mb-3" rows="3" maxlength="2000"></textarea>
+            <p class="small text-muted">Khi duyệt, hệ thống kiểm tra lại phân công và chỉ tiêu. Thay đổi có hiệu lực ngay và được lưu cùng lịch sử.</p>
+            <button name="decision" value="APPROVE" class="btn btn-primary">Duyệt và áp dụng</button>
+            <button name="decision" value="REJECT" class="btn btn-outline-danger">Từ chối</button>
+        </form>
+    }
+    @if (Model.CanCancel)
+    {
+        <form asp-action="Cancel" asp-route-id="@request.Id" method="post" class="mb-3">
+            <input type="hidden" name="revision" value="@request.Revision" />
+            <button class="btn btn-outline-danger">Hủy yêu cầu đang chờ</button>
+        </form>
+    }
+    <div class="card-custom p-4 mb-3">
+        <h2 class="h5">Lịch sử xử lý</h2>
+        <ol class="mb-0">
+        @foreach (var item in request.Events.OrderBy(e => e.CreatedAt).ThenBy(e => e.Id))
+        {
+            <li class="mb-3"><strong>@(item.Action == "SUBMITTED" ? "Gửi yêu cầu" : AssignmentChangeStatuses.Label(item.Action))</strong> — @item.ActorName<br />
+                <small class="text-muted">@Time(item.CreatedAt) (giờ VN)</small><p class="mb-0" style="white-space: pre-wrap">@item.Comment</p></li>
+        }
+        </ol>
+    </div>
+</div>
