@@ -38,25 +38,30 @@ public class UsersController : Controller
 
     // 1. Danh sách tài khoản (US-02)
     [HttpGet]
-    public async Task<IActionResult> Index(string? search, string? roleFilter, string? statusFilter, int page = 1)
+    public async Task<IActionResult> Index(
+        string? search,
+        string? roleFilter,
+        string? statusFilter,
+        int page = 1)
     {
-        int pageSize = 10;
+        const int pageSize = 10;
+        page = Math.Max(1, page);
+
         var currentUserId = _userManager.GetUserId(User);
+        var query = _userManager.Users.AsNoTracking().AsQueryable();
 
-        var query = _userManager.Users.AsQueryable();
-
-        // Search
+        // Tìm kiếm theo tên đăng nhập, email, họ tên hoặc số điện thoại.
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var s = search.Trim();
+            var keyword = search.Trim();
+
             query = query.Where(u =>
-                u.UserName!.Contains(s) ||
-                u.Email!.Contains(s) ||
-                u.FullName.Contains(s) ||
-                (u.PhoneNumber != null && u.PhoneNumber.Contains(s)));
+                (u.UserName != null && u.UserName.Contains(keyword)) ||
+                (u.Email != null && u.Email.Contains(keyword)) ||
+                u.FullName.Contains(keyword) ||
+                (u.PhoneNumber != null && u.PhoneNumber.Contains(keyword)));
         }
 
-        // Status Filter
         if (!string.IsNullOrWhiteSpace(statusFilter))
         {
             if (statusFilter == "active")
@@ -65,40 +70,68 @@ public class UsersController : Controller
                 query = query.Where(u => !u.IsActive);
         }
 
+        // Lọc vai trò ngay tại cơ sở dữ liệu trước khi phân trang.
+        if (!string.IsNullOrWhiteSpace(roleFilter))
+        {
+            query = query.Where(u => _context.UserRoles.Any(ur =>
+                ur.UserId == u.Id &&
+                _context.Roles.Any(r =>
+                    r.Id == ur.RoleId &&
+                    r.Name == roleFilter)));
+        }
+
         var totalCount = await query.CountAsync();
 
         var users = await query
             .OrderByDescending(u => u.CreatedAt)
+            .ThenBy(u => u.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
 
-        var userItems = new List<UserItemViewModel>();
-        foreach (var u in users)
-        {
-            var userRoles = await _userManager.GetRolesAsync(u);
+        var userIds = users.Select(u => u.Id).ToList();
 
-            // Role filter check in memory if specified
-            if (!string.IsNullOrWhiteSpace(roleFilter) && !userRoles.Contains(roleFilter))
+        // Tải vai trò của toàn bộ tài khoản trong một truy vấn,
+        // thay vì gọi GetRolesAsync riêng cho từng tài khoản.
+        var roleRows = await (
+            from userRole in _context.UserRoles
+            join role in _context.Roles
+                on userRole.RoleId equals role.Id
+            where userIds.Contains(userRole.UserId)
+            select new
             {
-                continue;
-            }
+                userRole.UserId,
+                RoleName = role.Name!
+            })
+            .ToListAsync();
 
-            var isLocked = await _userManager.IsLockedOutAsync(u);
+        var rolesByUser = roleRows
+            .GroupBy(x => x.UserId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(x => x.RoleName).ToList());
 
-            userItems.Add(new UserItemViewModel
+        var now = DateTimeOffset.UtcNow;
+        var userItems = users.Select(u =>
+        {
+            var userRoles = rolesByUser.GetValueOrDefault(u.Id) ?? new List<string>();
+            var isLocked = u.LockoutEnabled &&
+                           u.LockoutEnd.HasValue &&
+                           u.LockoutEnd.Value >= now;
+
+            return new UserItemViewModel
             {
                 Id = u.Id,
                 FullName = u.FullName,
                 UserName = u.UserName ?? string.Empty,
                 Email = u.Email ?? string.Empty,
-                Roles = userRoles.ToList(),
+                Roles = userRoles,
                 IsActive = u.IsActive,
                 IsLockedOut = isLocked,
                 CreatedAt = u.CreatedAt,
-                CanModify = u.Id != currentUserId // Can't lock or delete self directly
-            });
-        }
+                CanModify = u.Id != currentUserId
+            };
+        }).ToList();
 
         var viewModel = new UserListViewModel
         {
@@ -109,7 +142,10 @@ public class UsersController : Controller
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount,
-            AvailableRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync()
+            AvailableRoles = await _roleManager.Roles
+                .AsNoTracking()
+                .Select(r => r.Name!)
+                .ToListAsync()
         };
 
         return View(viewModel);
