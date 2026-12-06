@@ -1,5 +1,6 @@
 using InternshipManagement.Web.Data;
 using InternshipManagement.Web.Models;
+using InternshipManagement.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -57,13 +58,32 @@ public class TaiLieuThucTapController : Controller
             .ThenByDescending(t => t.Id)
             .ToListAsync();
 
+        var comparisonReports = await _context.TaiLieuThucTaps
+            .AsNoTracking()
+            .Where(t => t.LoaiTaiLieu == LoaiTaiLieu.BaoCaoThucTap
+                && t.ChoPhepDoiChieu
+                && t.NoiDungSha256 != null)
+            .Select(t => new TaiLieuThucTap
+            {
+                Id = t.Id,
+                SinhVienId = t.SinhVienId,
+                LoaiTaiLieu = t.LoaiTaiLieu,
+                ChoPhepDoiChieu = t.ChoPhepDoiChieu,
+                NoiDungSha256 = t.NoiDungSha256
+            })
+            .ToListAsync();
+        ViewBag.SimilarityMatches = ReportSimilarityChecker.FindExactFileMatchCounts(comparisonReports);
+
         return View(documents);
     }
 
     [HttpPost]
     [Authorize(Roles = AppRoles.Student)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Upload(LoaiTaiLieu loaiTaiLieu, IFormFile? file)
+    public async Task<IActionResult> Upload(
+        LoaiTaiLieu loaiTaiLieu,
+        IFormFile? file,
+        bool allowComparison = false)
     {
         if (!Enum.IsDefined(typeof(LoaiTaiLieu), loaiTaiLieu))
         {
@@ -97,9 +117,22 @@ public class TaiLieuThucTapController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        if (loaiTaiLieu == LoaiTaiLieu.BaoCaoThucTap && extension != ".pdf")
+        {
+            TempData["ErrorMessage"] = "Báo cáo thực tập chỉ chấp nhận tệp PDF.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
             return Forbid();
+
+        string? contentHash = null;
+        if (loaiTaiLieu == LoaiTaiLieu.BaoCaoThucTap)
+        {
+            await using var readStream = file.OpenReadStream();
+            contentHash = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(readStream));
+        }
 
         var storedFileName = $"{Guid.NewGuid():N}{extension}";
         var uploadFolder = GetUploadFolder();
@@ -119,11 +152,45 @@ public class TaiLieuThucTapController : Controller
             TrangThai = TrangThaiTaiLieu.ChoXacMinh,
             TenFileGoc = originalFileName,
             DuongDanLuu = storedFileName,
-            NgayTai = DateTime.UtcNow
+            NgayTai = DateTime.UtcNow,
+            NoiDungSha256 = contentHash,
+            ChoPhepDoiChieu = loaiTaiLieu == LoaiTaiLieu.BaoCaoThucTap && allowComparison
         });
 
         await _context.SaveChangesAsync();
         TempData["SuccessMessage"] = "Đã tải tài liệu lên thành công.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [Authorize(Roles = AppRoles.Student)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetComparisonPermission(ulong id, bool allowComparison)
+    {
+        var document = await _context.TaiLieuThucTaps
+            .FirstOrDefaultAsync(t => t.Id == id);
+        if (document == null)
+            return NotFound();
+
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null || document.SinhVienId != user.Id)
+            return Forbid();
+
+        if (document.LoaiTaiLieu != LoaiTaiLieu.BaoCaoThucTap)
+            return BadRequest();
+
+        if (allowComparison && string.IsNullOrEmpty(document.NoiDungSha256))
+        {
+            TempData["ErrorMessage"] = "Không thể bật đối chiếu cho báo cáo chưa có mã kiểm tra.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        document.ChoPhepDoiChieu = allowComparison;
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = allowComparison
+            ? "Đã cho phép dùng báo cáo trong đối chiếu tham khảo."
+            : "Đã tắt quyền dùng báo cáo trong đối chiếu.";
         return RedirectToAction(nameof(Index));
     }
 

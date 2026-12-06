@@ -5,6 +5,8 @@
     ViewData["Title"] = "Quản lý tài liệu thực tập";
     var isStudent = User.IsInRole(AppRoles.Student);
     var canReview = User.IsInRole(AppRoles.Lecturer) || User.IsInRole(AppRoles.Admin);
+    var similarityMatches = ViewBag.SimilarityMatches as IReadOnlyDictionary<ulong, int>
+        ?? new Dictionary<ulong, int>();
 }
 
 <div class="page-container">
@@ -18,6 +20,11 @@
     {
         <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
     }
+
+    <div class="alert alert-info">
+        Đối chiếu báo cáo là tùy chọn và chỉ kiểm tra tệp PDF trùng khớp hoàn toàn bằng mã SHA-256 với báo cáo được chủ sở hữu cho phép.
+        Kết quả chỉ mang tính tham khảo, không phân tích nội dung/ngữ nghĩa và không phải kết luận đạo văn.
+    </div>
 
     <div class="card card-custom p-3 mb-3">
         <h6>Biểu mẫu tải về</h6>
@@ -33,17 +40,26 @@
         <div class="card card-custom p-3 mb-3">
             <h6>Tải tài liệu lên</h6>
             <form asp-action="Upload" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label" for="loaiTaiLieu">Loại tài liệu</label>
                     <select class="form-select" id="loaiTaiLieu" name="loaiTaiLieu" required>
                         <option value="@LoaiTaiLieu.GiayGioiThieu">Giấy giới thiệu</option>
                         <option value="@LoaiTaiLieu.PhieuTiepNhan">Phiếu tiếp nhận</option>
                         <option value="@LoaiTaiLieu.MinhChung">Minh chứng</option>
+                        <option value="@LoaiTaiLieu.BaoCaoThucTap">Báo cáo thực tập (PDF)</option>
                     </select>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="file">Tệp (PDF/JPG/PNG, tối đa 5MB)</label>
+                <div class="col-md-5">
+                    <label class="form-label" for="file">Tệp (báo cáo: PDF; tài liệu khác: PDF/JPG/PNG, tối đa 5MB)</label>
                     <input class="form-control" type="file" id="file" name="file" accept=".pdf,.jpg,.png" required />
+                </div>
+                <div class="col-md-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="allowComparison" name="allowComparison" value="true" />
+                        <label class="form-check-label" for="allowComparison">
+                            Nếu tải báo cáo: cho phép đối chiếu và dùng làm tài liệu tham khảo
+                        </label>
+                    </div>
                 </div>
                 <div class="col-md-2">
                     <button class="btn btn-primary" type="submit">Tải lên</button>
@@ -62,6 +78,7 @@
                     <option value="@LoaiTaiLieu.GiayGioiThieu" selected="@(ViewBag.LoaiTaiLieu == nameof(LoaiTaiLieu.GiayGioiThieu))">Giấy giới thiệu</option>
                     <option value="@LoaiTaiLieu.PhieuTiepNhan" selected="@(ViewBag.LoaiTaiLieu == nameof(LoaiTaiLieu.PhieuTiepNhan))">Phiếu tiếp nhận</option>
                     <option value="@LoaiTaiLieu.MinhChung" selected="@(ViewBag.LoaiTaiLieu == nameof(LoaiTaiLieu.MinhChung))">Minh chứng</option>
+                    <option value="@LoaiTaiLieu.BaoCaoThucTap" selected="@(ViewBag.LoaiTaiLieu == nameof(LoaiTaiLieu.BaoCaoThucTap))">Báo cáo thực tập</option>
                 </select>
             </div>
             <div class="col-md-4">
@@ -110,10 +127,42 @@
                                 {
                                     LoaiTaiLieu.GiayGioiThieu => "Giấy giới thiệu",
                                     LoaiTaiLieu.PhieuTiepNhan => "Phiếu tiếp nhận",
+                                    LoaiTaiLieu.BaoCaoThucTap => "Báo cáo thực tập",
                                     _ => "Minh chứng"
                                 })
                             </td>
-                            <td>@item.TenFileGoc</td>
+                            <td>
+                                @item.TenFileGoc
+                                @if (item.LoaiTaiLieu == LoaiTaiLieu.BaoCaoThucTap)
+                                {
+                                    <div class="small text-muted">
+                                        @if (item.ChoPhepDoiChieu && similarityMatches.TryGetValue(item.Id, out var matchCount))
+                                        {
+                                            if (matchCount == 0)
+                                            {
+                                                <span>Kết quả tham khảo: không tìm thấy tệp trùng trong các báo cáo được cho phép đối chiếu.</span>
+                                            }
+                                            else
+                                            {
+                                                <span>Kết quả tham khảo: trùng khớp tệp 100% với báo cáo từ @matchCount sinh viên được cho phép đối chiếu.</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span>Chưa bật quyền đối chiếu cho báo cáo này.</span>
+                                        }
+                                    </div>
+                                    @if (isStudent)
+                                    {
+                                        <form asp-action="SetComparisonPermission" asp-route-id="@item.Id" method="post" class="mt-1">
+                                            <input type="hidden" name="allowComparison" value="@(!item.ChoPhepDoiChieu)" />
+                                            <button class="btn btn-sm btn-outline-secondary" type="submit">
+                                                @(item.ChoPhepDoiChieu ? "Tắt quyền đối chiếu" : "Cho phép đối chiếu")
+                                            </button>
+                                        </form>
+                                    }
+                                }
+                            </td>
                             <td>@item.NgayTai.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                             <td>
                                 @(item.TrangThai switch

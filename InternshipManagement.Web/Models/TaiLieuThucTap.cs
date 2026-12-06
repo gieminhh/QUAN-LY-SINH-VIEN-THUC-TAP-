@@ -7,7 +7,8 @@ public enum LoaiTaiLieu
 {
     GiayGioiThieu,
     PhieuTiepNhan,
-    MinhChung
+    MinhChung,
+    BaoCaoThucTap
 }
 
 public enum TrangThaiTaiLieu
@@ -56,6 +57,13 @@ public class TaiLieuThucTap
 
     [Column("ghi_chu", TypeName = "longtext")]
     public string? GhiChu { get; set; }
+
+    [Column("noi_dung_sha256")]
+    [MaxLength(64)]
+    public string? NoiDungSha256 { get; set; }
+
+    [Column("cho_phep_doi_chieu")]
+    public bool ChoPhepDoiChieu { get; set; }
 
     public virtual ApplicationUser? SinhVien { get; set; }
     public virtual ApplicationUser? NguoiDuyet { get; set; }
