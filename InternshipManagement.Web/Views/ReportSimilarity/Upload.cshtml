@@ -1,0 +1,22 @@
+@model SimilarityUploadForm
+@{ ViewData["Title"] = "Tải báo cáo để kiểm tra tương đồng"; }
+<div class="page-container" style="max-width:900px">
+    <a asp-action="Index">← Danh sách báo cáo</a>
+    <h1 class="h4 my-3">Tải báo cáo để kiểm tra tương đồng</h1>
+    <p>Chọn đợt bạn đang tham gia và cung cấp tệp PDF hoặc Word (.docx). Tệp được lưu riêng trong hệ thống; tải lên chưa gửi tài liệu tới Copyleaks.</p>
+    @if (Model.Campaigns.Count == 0) { <div class="alert alert-info">Bạn chưa có đăng ký tham gia, phân công đề tài hoặc hồ sơ thực tập đã duyệt trong một đợt phù hợp.</div> }
+    else
+    {
+        <form asp-action="Upload" method="post" enctype="multipart/form-data" class="card-custom p-4">
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="mb-3"><label asp-for="CampaignId" class="form-label">Đợt</label><select asp-for="CampaignId" asp-items="Model.Campaigns" class="form-select" required><option value="">Chọn đợt</option></select></div>
+            <div class="mb-3"><label asp-for="Title" class="form-label">Tên báo cáo</label><input asp-for="Title" class="form-control" maxlength="250" required /></div>
+            <div class="mb-3"><label asp-for="File" class="form-label">Tệp báo cáo</label><input asp-for="File" type="file" class="form-control" accept=".pdf,.docx" required /><div class="form-text">PDF hoặc DOCX đúng định dạng, tối đa 15 MB. Tài liệu đã lưu được giữ nguyên; bản sửa dùng một tệp mới.</div></div>
+            <label class="d-block mb-3"><input asp-for="HasDocumentRights" required /> Tôi có quyền cung cấp và xử lý tài liệu này trong hệ thống. Chủ tài liệu, GVHD đang phụ trách và CBQL đúng phạm vi được xem/tải tài liệu.</label>
+            <label class="d-block mb-3"><input asp-for="AllowExternalScan" /> Cho phép tôi, GVHD đang phụ trách hoặc CBQL đúng phạm vi gửi toàn bộ tài liệu này tới Copyleaks để đối chiếu nguồn Internet.</label>
+            <p class="small text-muted">Quyền gửi ra ngoài là tùy chọn và có thể thu hồi cho các lần gửi mới. Khi thực hiện quét, người thao tác cần xác nhận lại việc gửi; quét thật sử dụng hạn mức API của đơn vị.</p>
+            <button class="btn btn-primary">Lưu báo cáo</button>
+        </form>
+    }
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

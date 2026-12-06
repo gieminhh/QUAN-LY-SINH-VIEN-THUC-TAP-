@@ -1,0 +1,10 @@
+{
+  "Copyleaks": {
+    "Enabled": false,
+    "Sandbox": true,
+    "Email": "",
+    "ApiKey": "",
+    "PublicBaseUrl": "https://reports.example.edu",
+    "WebhookSecret": ""
+  }
+}

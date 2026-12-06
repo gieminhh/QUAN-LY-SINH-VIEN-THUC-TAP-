@@ -57,6 +57,14 @@ builder.Services.AddScoped<ITopicAssignmentService, TopicAssignmentService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<MatchingPublicationService>();
 builder.Services.AddScoped<SupervisionService>();
+builder.Services.Configure<CopyleaksOptions>(builder.Configuration.GetSection("Copyleaks"));
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<ICopyleaksClient, CopyleaksClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(60);
+    client.MaxResponseContentBufferSize = 2 * 1024 * 1024;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<ReportSimilarityService>();
 
 // Authorization Policies
 builder.Services.AddAuthorization(options =>
