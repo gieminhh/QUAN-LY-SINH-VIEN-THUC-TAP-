@@ -1,0 +1,149 @@
+@model InternshipManagement.Web.ViewModels.Planning.PlanningViewModel
+@using InternshipManagement.Web.Models
+
+@{
+    ViewData["Title"] = "Kế hoạch và nhiệm vụ";
+}
+
+<div class="page-container">
+    <h4 class="fw-bold text-primary mb-3">Kế hoạch tuần, milestone và nhiệm vụ</h4>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    @if (Model.AssignmentOptions.Count == 0)
+    {
+        <div class="alert alert-info">Bạn chưa có hồ sơ sinh viên được phân công hướng dẫn.</div>
+    }
+    else
+    {
+        <form asp-action="Index" method="get" class="card card-custom p-3 mb-4">
+            <label class="form-label fw-semibold" for="assignmentId">Hồ sơ sinh viên</label>
+            <div class="d-flex gap-2">
+                <select id="assignmentId" name="assignmentId" asp-items="Model.AssignmentOptions" class="form-select"></select>
+                <button class="btn btn-outline-primary" type="submit">Xem</button>
+            </div>
+        </form>
+
+        <div class="card card-custom p-3 mb-4">
+            <h5>@Model.StudentName <small class="text-muted">— @Model.CampaignName</small></h5>
+            @if (!Model.CanEdit)
+            {
+                <div class="alert alert-info mb-0">Đợt đã lưu trữ; chỉ có thể xem kế hoạch.</div>
+            }
+            else
+            {
+                <form asp-action="SaveMilestone" method="post" class="row g-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="AssignmentId" value="@Model.AssignmentId" />
+                    <div class="col-md-4">
+                        <label class="form-label">Tên milestone</label>
+                        <input name="Title" maxlength="180" required class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Bắt đầu</label>
+                        <input name="StartDate" type="date" required class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Hạn milestone</label>
+                        <input name="DueDate" type="date" required class="form-control" />
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-primary w-100">Tạo milestone</button>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Mô tả</label>
+                        <textarea name="Description" maxlength="2000" class="form-control" rows="2"></textarea>
+                    </div>
+                </form>
+            }
+        </div>
+
+        @foreach (var milestone in Model.Milestones)
+        {
+            <section class="card card-custom mb-4">
+                <div class="card-header-custom">Milestone: @milestone.Title</div>
+                <div class="card-body">
+                    @if (Model.CanEdit)
+                    {
+                        <form asp-action="SaveMilestone" method="post" class="row g-2 mb-4">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="Id" value="@milestone.Id" />
+                            <input type="hidden" name="AssignmentId" value="@Model.AssignmentId" />
+                            <div class="col-md-4"><input name="Title" value="@milestone.Title" maxlength="180" required class="form-control" aria-label="Tên milestone" /></div>
+                            <div class="col-md-2"><input name="StartDate" type="date" value="@milestone.StartDate.ToString("yyyy-MM-dd")" required class="form-control" aria-label="Ngày bắt đầu" /></div>
+                            <div class="col-md-2"><input name="DueDate" type="date" value="@milestone.DueDate.ToString("yyyy-MM-dd")" required class="form-control" aria-label="Hạn milestone" /></div>
+                            <div class="col-md-3"><input name="Description" value="@milestone.Description" maxlength="2000" class="form-control" aria-label="Mô tả" /></div>
+                            <div class="col-md-1"><button class="btn btn-outline-primary w-100">Lưu</button></div>
+                        </form>
+                    }
+
+                    @if (milestone.Tasks.Count == 0)
+                    {
+                        <p class="text-muted">Chưa có nhiệm vụ.</p>
+                    }
+                    @foreach (var task in milestone.Tasks.OrderBy(t => t.DueDate))
+                    {
+                        <form asp-action="SaveTask" method="post" class="row g-2 align-items-end border-bottom pb-3 mb-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="Id" value="@task.Id" />
+                            <input type="hidden" name="MilestoneId" value="@milestone.Id" />
+                            <div class="col-md-3">
+                                <label class="form-label">Nhiệm vụ</label>
+                                <input name="Title" value="@task.Title" maxlength="180" required class="form-control" disabled="@(!Model.CanEdit)" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Kết quả cần đạt</label>
+                                <input name="ExpectedResult" value="@task.ExpectedResult" maxlength="2000" required class="form-control" disabled="@(!Model.CanEdit)" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Hạn</label>
+                                <input name="DueDate" type="date" value="@task.DueDate.ToString("yyyy-MM-dd")" required class="form-control" disabled="@(!Model.CanEdit)" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Trạng thái</label>
+                                <select name="Status" class="form-select" disabled="@(!Model.CanEdit)">
+                                    <option value="@ProjectTaskStatuses.Todo" selected="@(task.Status == ProjectTaskStatuses.Todo)">Chưa thực hiện</option>
+                                    <option value="@ProjectTaskStatuses.InProgress" selected="@(task.Status == ProjectTaskStatuses.InProgress)">Đang thực hiện</option>
+                                    <option value="@ProjectTaskStatuses.Done" selected="@(task.Status == ProjectTaskStatuses.Done)">Hoàn thành</option>
+                                </select>
+                            </div>
+                            <div class="col-md-1">
+                                <label class="form-label small">Người thực hiện</label>
+                                <span class="small">@task.AssignedToUser?.FullName</span>
+                            </div>
+                            @if (Model.CanEdit)
+                            {
+                                <div class="col-12"><button class="btn btn-sm btn-outline-primary">Lưu task</button></div>
+                            }
+                        </form>
+                    }
+
+                    @if (Model.CanEdit)
+                    {
+                        <form asp-action="SaveTask" method="post" class="row g-2 align-items-end">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="MilestoneId" value="@milestone.Id" />
+                            <div class="col-md-3"><label class="form-label">Nhiệm vụ mới</label><input name="Title" maxlength="180" required class="form-control" /></div>
+                            <div class="col-md-4"><label class="form-label">Kết quả cần đạt</label><input name="ExpectedResult" maxlength="2000" required class="form-control" /></div>
+                            <div class="col-md-2"><label class="form-label">Hạn</label><input name="DueDate" type="date" required class="form-control" /></div>
+                            <div class="col-md-2">
+                                <label class="form-label">Trạng thái</label>
+                                <select name="Status" class="form-select">
+                                    <option value="@ProjectTaskStatuses.Todo">Chưa thực hiện</option>
+                                    <option value="@ProjectTaskStatuses.InProgress">Đang thực hiện</option>
+                                    <option value="@ProjectTaskStatuses.Done">Hoàn thành</option>
+                                </select>
+                            </div>
+                            <div class="col-md-1"><button class="btn btn-primary w-100">Giao</button></div>
+                        </form>
+                        <p class="small text-muted mt-2 mb-0">Task được giao tự động cho sinh viên thuộc hồ sơ đang chọn.</p>
+                    }
+                </div>
+            </section>
+        }
+    }
+</div>

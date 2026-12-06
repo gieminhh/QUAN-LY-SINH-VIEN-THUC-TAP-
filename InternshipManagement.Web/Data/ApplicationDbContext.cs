@@ -39,6 +39,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<TopicAssignmentGroup> TopicAssignmentGroups => Set<TopicAssignmentGroup>();
     public DbSet<StudentTopicPreference> StudentTopicPreferences => Set<StudentTopicPreference>();
     public DbSet<CampaignParticipant> CampaignParticipants => Set<CampaignParticipant>();
+    public DbSet<ProjectMilestone> ProjectMilestones => Set<ProjectMilestone>();
+    public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -153,6 +155,28 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
              .WithMany(u => u.CreatedCampaigns)
              .HasForeignKey(c => c.CreatedByUserId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ProjectMilestone>(b =>
+        {
+            b.HasIndex(m => new { m.AssignmentId, m.StartDate });
+            b.HasOne(m => m.Assignment)
+                .WithMany()
+                .HasForeignKey(m => m.AssignmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ProjectTask>(b =>
+        {
+            b.HasIndex(t => new { t.MilestoneId, t.DueDate });
+            b.HasOne(t => t.Milestone)
+                .WithMany(m => m.Tasks)
+                .HasForeignKey(t => t.MilestoneId)
+                .OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(t => t.AssignedToUser)
+                .WithMany()
+                .HasForeignKey(t => t.AssignedToUserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<UserRoleScope>(b =>

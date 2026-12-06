@@ -1231,6 +1231,51 @@ namespace InternshipManagement.Web.Migrations
                     b.ToTable("project_group_invitations");
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.ProjectMilestone", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<ulong>("AssignmentId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("varchar(180)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignmentId", "StartDate");
+
+                    b.ToTable("project_milestones");
+                });
+
             modelBuilder.Entity("InternshipManagement.Web.Models.ProjectRegistrationGroup", b =>
                 {
                     b.Property<ulong>("Id")
@@ -1258,6 +1303,62 @@ namespace InternshipManagement.Web.Migrations
                     b.HasIndex("LeaderId");
 
                     b.ToTable("project_registration_groups");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.ProjectTask", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AssignedToUserId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("assigned_to_user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<string>("ExpectedResult")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)")
+                        .HasColumnName("expected_result");
+
+                    b.Property<ulong>("MilestoneId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("milestone_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("varchar(180)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedToUserId");
+
+                    b.HasIndex("MilestoneId", "DueDate");
+
+                    b.ToTable("project_tasks");
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.StudentTopicPreference", b =>
@@ -2466,6 +2567,17 @@ namespace InternshipManagement.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.ProjectMilestone", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.LecturerCampaignAssignment", "Assignment")
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Assignment");
+                });
+
             modelBuilder.Entity("InternshipManagement.Web.Models.ProjectRegistrationGroup", b =>
                 {
                     b.HasOne("InternshipManagement.Web.Models.Campaign", null)
@@ -2479,6 +2591,25 @@ namespace InternshipManagement.Web.Migrations
                         .HasForeignKey("LeaderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.ProjectTask", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "AssignedToUser")
+                        .WithMany()
+                        .HasForeignKey("AssignedToUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.ProjectMilestone", "Milestone")
+                        .WithMany("Tasks")
+                        .HasForeignKey("MilestoneId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssignedToUser");
+
+                    b.Navigation("Milestone");
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.StudentTopicPreference", b =>
@@ -2847,6 +2978,11 @@ namespace InternshipManagement.Web.Migrations
                     b.Navigation("Campaigns");
 
                     b.Navigation("RoleScopes");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.ProjectMilestone", b =>
+                {
+                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.Term", b =>

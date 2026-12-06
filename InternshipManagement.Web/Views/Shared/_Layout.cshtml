@@ -200,6 +200,10 @@
                     {
                         <li><a class="dropdown-item" asp-controller="Profiles" asp-action="Index"><i class="bi bi-person-vcard"></i> Hồ sơ cá nhân</a></li>
                     }
+                    @if (isLecturer)
+                    {
+                        <li><a class="dropdown-item" asp-controller="Planning" asp-action="Index"><i class="bi bi-calendar2-week"></i> Kế hoạch và nhiệm vụ</a></li>
+                    }
 
                     @if (isAdmin || isTrainingManager)
                     {
@@ -318,6 +322,18 @@
                                    asp-action="Index">
                                     <i class="bi bi-person-vcard"></i>
                                     Hồ sơ cá nhân
+                                </a>
+                            </li>
+                        }
+
+                        @if (isLecturer)
+                        {
+                            <li>
+                                <a class="dropdown-item"
+                                   asp-controller="Planning"
+                                   asp-action="Index">
+                                    <i class="bi bi-calendar2-week"></i>
+                                    Kế hoạch và nhiệm vụ
                                 </a>
                             </li>
                         }
