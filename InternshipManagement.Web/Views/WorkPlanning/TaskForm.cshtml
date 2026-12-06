@@ -1,0 +1,40 @@
+@model WorkTaskForm
+@{ ViewData["Title"] = Model.Id.HasValue ? "Sửa nhiệm vụ" : "Giao nhiệm vụ"; WorkProfile? profile = ViewBag.Profile; }
+<div class="page-container" style="max-width:900px">
+    <a asp-action="Index" asp-route-campaignId="@profile?.CampaignId" asp-route-studentId="@profile?.StudentId">← Kế hoạch & giao việc</a>
+    <h1 class="h4 my-3">@ViewData["Title"]</h1><p><strong>Người thực hiện:</strong> @profile?.StudentName · @profile?.CampaignName</p>
+    <form asp-action="TaskForm" method="post" class="card-custom p-4">
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <input asp-for="Id" type="hidden" /><input asp-for="Revision" type="hidden" />
+        <div class="mb-3"><label asp-for="MilestoneId" class="form-label">Milestone / Kế hoạch tuần</label><select asp-for="MilestoneId" asp-items="Model.Milestones" class="form-select" required></select></div>
+        <div class="mb-3"><label asp-for="Title" class="form-label">Tên nhiệm vụ</label><input asp-for="Title" class="form-control" maxlength="250" required /></div>
+        <div class="mb-3"><label asp-for="Description" class="form-label">Mô tả công việc</label><textarea asp-for="Description" class="form-control" rows="3" maxlength="4000"></textarea></div>
+        <div class="mb-3"><label asp-for="ExpectedResult" class="form-label">Kết quả cần đạt</label><textarea asp-for="ExpectedResult" class="form-control" rows="3" maxlength="2000" required></textarea></div>
+        <div class="row g-3 mb-3"><div class="col-sm-6"><label asp-for="StartsOn" class="form-label">Ngày bắt đầu</label><input asp-for="StartsOn" type="date" class="form-control" required /></div><div class="col-sm-6"><label asp-for="DueOn" class="form-label">Hạn hoàn thành</label><input asp-for="DueOn" type="date" class="form-control" required /></div></div>
+    @if (Model.Id.HasValue)
+    {
+        <div class="mb-3">
+            <label class="form-label">Trạng thái hiện tại</label>
+            <input class="form-control"
+                value="@WorkTaskStatuses.Label(Model.Status)"
+                readonly />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Reason" class="form-label">Lý do điều chỉnh</label>
+            <textarea asp-for="Reason" class="form-control"
+                    rows="2" maxlength="1000" required></textarea>
+        </div>
+    }
+    else
+    {
+        <input asp-for="Status" type="hidden" />
+        <p class="small text-muted">
+            Nhiệm vụ mới bắt đầu ở trạng thái Cần làm.
+            Hạn tính đến hết ngày hiển thị theo giờ Việt Nam.
+        </p>
+    }        
+    <button class="btn btn-primary">Lưu nhiệm vụ</button>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
