@@ -1,0 +1,59 @@
+@model WorkPlanningBoard
+@{ ViewData["Title"] = "Kế hoạch & giao việc"; var profile = Model.Profile; }
+<div class="page-container">
+    <h1 class="h4 mb-3">Kế hoạch tuần, milestone & nhiệm vụ</h1>
+    @if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    <div class="card-custom p-3 mb-3">
+        <h2 class="h6">Hồ sơ trong phạm vi của bạn</h2>
+        @if (Model.Profiles.Count == 0) { <p class="text-muted mb-0">Chưa có phân công phù hợp để xem kế hoạch.</p> }
+        <div class="d-flex flex-wrap gap-2">
+        @foreach (var item in Model.Profiles)
+        {
+            <a asp-action="Index" asp-route-campaignId="@item.CampaignId" asp-route-studentId="@item.StudentId" class="btn btn-sm @(item == profile ? "btn-primary" : "btn-outline-primary")">@item.StudentName · @item.CampaignName</a>
+        }
+        </div>
+    </div>
+    @if (profile is not null)
+    {
+        <h2 class="h5">@profile.StudentName — @profile.CampaignName</h2>
+        @if (Model.CanEdit)
+        {
+            <div class="d-flex flex-wrap gap-2 my-3">
+                <a asp-action="Milestone" asp-route-campaignId="@profile.CampaignId" asp-route-studentId="@profile.StudentId" asp-route-weekly="true" class="btn btn-primary">Tạo kế hoạch tuần</a>
+                <a asp-action="Milestone" asp-route-campaignId="@profile.CampaignId" asp-route-studentId="@profile.StudentId" class="btn btn-outline-primary">Tạo milestone</a>
+            </div>
+        }
+        else { <p class="text-muted">Bạn có quyền xem công việc. GVHD đang được phân công chính thức thực hiện việc tạo và điều chỉnh.</p> }
+        @if (Model.Milestones.Count == 0) { <div class="alert alert-info">Chưa có kế hoạch hoặc milestone cho hồ sơ này.</div> }
+        @foreach (var milestone in Model.Milestones)
+        {
+            var activeTasks = milestone.Tasks.Where(t => t.Status != WorkTaskStatuses.Cancelled).ToList();
+            var completed = activeTasks.Count(t => t.Status == WorkTaskStatuses.Completed);
+            <section class="card-custom p-4 mb-3">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <h3 class="h5">@milestone.Title <span class="badge bg-light text-dark">@(milestone.IsWeeklyPlan ? "Kế hoạch tuần" : "Milestone")</span></h3>
+                    @if (Model.CanEdit) { <a asp-action="Milestone" asp-route-id="@milestone.Id">Sửa mốc</a> }
+                </div>
+                <p class="small text-muted mb-2">@milestone.StartsOn.ToString("dd/MM/yyyy") – @milestone.DueOn.ToString("dd/MM/yyyy") · Hoàn thành @completed / @activeTasks.Count nhiệm vụ đang áp dụng</p>
+                <p style="white-space:pre-wrap">@milestone.Description</p>
+                <p style="white-space:pre-wrap"><strong>Kết quả cần đạt:</strong> @milestone.ExpectedResult</p>
+                <div class="table-responsive"><table class="table align-middle">
+                    <thead><tr><th>Nhiệm vụ</th><th>Người thực hiện</th><th>Hạn</th><th>Trạng thái</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var task in milestone.Tasks.OrderBy(t => t.DueOn).ThenBy(t => t.Id))
+                    {
+                        <tr><td>@task.Title<br /><small class="text-muted">@task.ExpectedResult</small></td><td>@profile.StudentName</td><td>@task.DueOn.ToString("dd/MM/yyyy")</td>
+                            <td>@WorkTaskStatuses.Label(task.Status) @if (InternshipManagement.Web.Services.WorkPlanningRules.IsOverdue(task, Model.Today)) { <span class="badge bg-danger">Quá hạn</span> }</td>
+                            <td><a asp-action="Details" asp-route-id="@task.Id">Chi tiết</a></td></tr>
+                    }
+                    @if (milestone.Tasks.Count == 0) { <tr><td colspan="5" class="text-muted">Chưa có nhiệm vụ.</td></tr> }
+                    </tbody>
+                </table></div>
+                @if (Model.CanEdit) { <a asp-action="TaskForm" asp-route-milestoneId="@milestone.Id" class="btn btn-outline-primary btn-sm">Giao nhiệm vụ</a> }
+            </section>
+        }
+        <details class="card-custom p-4"><summary>Lịch sử điều chỉnh gần đây (tối đa 50)</summary>
+            @foreach (var entry in Model.History) { <div class="border-top py-2"><strong>@entry.Summary</strong><br /><small>@entry.ActorName · @entry.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ VN)</small><p class="mb-0">@entry.Reason</p></div> }
+        </details>
+    }
+</div>
