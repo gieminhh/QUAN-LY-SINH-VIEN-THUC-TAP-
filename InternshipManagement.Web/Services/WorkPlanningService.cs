@@ -69,16 +69,53 @@ public sealed class WorkPlanningService(ApplicationDbContext db, TimeProvider cl
         return board;
     }
 
+    
     public async Task<WorkTaskDetail?> TaskDetails(string actor, ulong id)
     {
-        var task = await db.Set<WorkTask>().AsNoTracking().Include(t => t.Milestone).ThenInclude(m => m!.Student)
-            .Include(t => t.Milestone).ThenInclude(m => m!.Campaign).SingleOrDefaultAsync(t => t.Id == id);
-        if (task?.Milestone is null || !await CanRead(actor, task.Milestone.CampaignId, task.Milestone.StudentId)) return null;
-        return new WorkTaskDetail { Task = task, CanEdit = await CanEdit(actor, task.Milestone.CampaignId, task.Milestone.StudentId),
-            IsOverdue = WorkPlanningRules.IsOverdue(task, Today), History = await db.Set<WorkChangeAudit>().AsNoTracking()
-                .Where(a => a.EntityKind == "TASK" && a.EntityId == id && a.CampaignId == task.Milestone.CampaignId && a.StudentId == task.Milestone.StudentId)
-                .OrderByDescending(a => a.Id).Take(50).ToListAsync() };
+        var task = await db.Set<WorkTask>().AsNoTracking()
+            .Include(t => t.Milestone).ThenInclude(m => m!.Student)
+            .Include(t => t.Milestone).ThenInclude(m => m!.Campaign)
+            .SingleOrDefaultAsync(t => t.Id == id);
+
+        if (task?.Milestone is null ||
+            !await CanRead(actor, task.Milestone.CampaignId, task.Milestone.StudentId))
+            return null;
+
+        var isStudent = await HasRole(actor, AppRoles.Student);
+        var canEdit = await CanEdit(
+            actor,
+            task.Milestone.CampaignId,
+            task.Milestone.StudentId);
+
+        return new WorkTaskDetail
+        {
+            Task = task,
+            CanEdit = canEdit,
+
+            // Sinh viên chỉ được chuyển TODO hoặc IN_PROGRESS.
+            CanStudentUpdate = isStudent &&
+                actor == task.Milestone.StudentId &&
+                (task.Status == WorkTaskStatuses.Todo ||
+                task.Status == WorkTaskStatuses.InProgress),
+
+            // Chỉ giảng viên phụ trách mới được duyệt.
+            CanApprove = canEdit &&
+                task.Status == WorkTaskStatuses.PendingReview,
+
+            IsOverdue = WorkPlanningRules.IsOverdue(task, Today),
+
+            History = await db.Set<WorkChangeAudit>().AsNoTracking()
+                .Where(a =>
+                    a.EntityKind == "TASK" &&
+                    a.EntityId == id &&
+                    a.CampaignId == task.Milestone.CampaignId &&
+                    a.StudentId == task.Milestone.StudentId)
+                .OrderByDescending(a => a.Id)
+                .Take(50)
+                .ToListAsync()
+        };
     }
+
 
     private async Task<WorkPlanningResult> Change(string actor, ulong campaignId, string student, Func<Campaign, Task<WorkPlanningResult>> action)
     {
@@ -146,44 +183,226 @@ public sealed class WorkPlanningService(ApplicationDbContext db, TimeProvider cl
         return new(true, "Đã lưu mốc công việc và lịch sử.", milestone.Id);
     });
 
+    
     public async Task<WorkPlanningResult> SaveTask(string actor, WorkTaskForm form)
     {
-        var target = await db.Set<WorkMilestone>().AsNoTracking().SingleOrDefaultAsync(m => m.Id == form.MilestoneId);
-        if (target is null) return new(false, "Không tìm thấy mốc công việc.");
-        var existing = form.Id.HasValue ? await db.Set<WorkTask>().AsNoTracking().Include(t => t.Milestone).SingleOrDefaultAsync(t => t.Id == form.Id) : null;
-        if (form.Id.HasValue && (existing?.Milestone is null || existing.Milestone.CampaignId != target.CampaignId || existing.Milestone.StudentId != target.StudentId))
+        var target = await db.Set<WorkMilestone>().AsNoTracking()
+            .SingleOrDefaultAsync(m => m.Id == form.MilestoneId);
+
+        if (target is null)
+            return new(false, "Không tìm thấy mốc công việc.");
+
+        var existing = form.Id.HasValue
+            ? await db.Set<WorkTask>().AsNoTracking()
+                .Include(t => t.Milestone)
+                .SingleOrDefaultAsync(t => t.Id == form.Id)
+            : null;
+
+        if (form.Id.HasValue &&
+            (existing?.Milestone is null ||
+            existing.Milestone.CampaignId != target.CampaignId ||
+            existing.Milestone.StudentId != target.StudentId))
             return new(false, "Không được chuyển nhiệm vụ sang hồ sơ/đợt khác.");
+
         return await Change(actor, target.CampaignId, target.StudentId, async campaign =>
         {
-            var milestone = await db.Set<WorkMilestone>().SingleAsync(m => m.Id == target.Id);
-            var error = ValidateText(form.Title, form.ExpectedResult, form.Description, form.Reason, form.Id.HasValue);
-            if (error is not null) return new(false, error);
-            if (!WorkTaskStatuses.All.Contains(form.Status) || (!form.Id.HasValue && form.Status != WorkTaskStatuses.Todo)) return new(false, "Nhiệm vụ mới bắt đầu ở trạng thái Cần làm; trạng thái cập nhật phải hợp lệ.");
-            if (!WorkPlanningRules.Contains(milestone.StartsOn, milestone.DueOn, form.StartsOn, form.DueOn)) return new(false, "Lịch nhiệm vụ phải nằm trong mốc/kế hoạch đã chọn và hạn không trước ngày bắt đầu.");
-            if (!WorkPlanningRules.Contains(campaign.StartDate, campaign.EndDate, form.StartsOn, form.DueOn)) return new(false, "Lịch nhiệm vụ phải nằm trong thời gian hiện tại của đợt.");
-            var task = form.Id.HasValue ? await db.Set<WorkTask>().Include(t => t.Milestone).SingleOrDefaultAsync(t => t.Id == form.Id) : null;
-            if (form.Id.HasValue && (task?.Milestone is null || task.Milestone.CampaignId != milestone.CampaignId || task.Milestone.StudentId != milestone.StudentId))
+            var milestone = await db.Set<WorkMilestone>()
+                .SingleAsync(m => m.Id == target.Id);
+
+            var error = ValidateText(
+                form.Title, form.ExpectedResult, form.Description,
+                form.Reason, form.Id.HasValue);
+
+            if (error is not null)
+                return new(false, error);
+
+            if (!WorkPlanningRules.Contains(
+                    milestone.StartsOn, milestone.DueOn,
+                    form.StartsOn, form.DueOn))
+                return new(false, "Lịch nhiệm vụ phải nằm trong mốc/kế hoạch đã chọn và hạn không trước ngày bắt đầu.");
+
+            if (!WorkPlanningRules.Contains(
+                    campaign.StartDate, campaign.EndDate,
+                    form.StartsOn, form.DueOn))
+                return new(false, "Lịch nhiệm vụ phải nằm trong thời gian hiện tại của đợt.");
+
+            var task = form.Id.HasValue
+                ? await db.Set<WorkTask>().Include(t => t.Milestone)
+                    .SingleOrDefaultAsync(t => t.Id == form.Id)
+                : null;
+
+            if (form.Id.HasValue &&
+                (task?.Milestone is null ||
+                task.Milestone.CampaignId != milestone.CampaignId ||
+                task.Milestone.StudentId != milestone.StudentId))
                 return new(false, "Nhiệm vụ đã thay đổi hồ sơ. Vui lòng tải lại.");
-            if (task is not null && task.Revision != form.Revision) return new(false, "Biểu mẫu đã cũ. Vui lòng tải lại nhiệm vụ.");
+
+            if (task is not null && task.Revision != form.Revision)
+                return new(false, "Biểu mẫu đã cũ. Vui lòng tải lại nhiệm vụ.");
+
             var created = task is null;
             var before = task is null ? null : Snapshot(task);
-            var oldStatus = task?.Status; var oldDue = task?.DueOn;
-            task ??= new WorkTask { CreatedById = actor, CreatedAt = Now };
-            if (created) db.Add(task);
-            task.MilestoneId = milestone.Id; task.Milestone = milestone;
-            task.Title = form.Title.Trim(); task.Description = form.Description?.Trim(); task.ExpectedResult = form.ExpectedResult.Trim();
-            task.StartsOn = form.StartsOn.Date; task.DueOn = form.DueOn.Date;
-            task.Status = form.Status;
-            task.CompletedAt = task.Status == WorkTaskStatuses.Completed ? task.CompletedAt ?? Now : null;
-            task.UpdatedById = actor; task.UpdatedAt = Now;
-            if (!created) task.Revision++;
+            var oldStatus = task?.Status;
+            var oldDue = task?.DueOn;
+
+            task ??= new WorkTask
+            {
+                CreatedById = actor,
+                CreatedAt = Now,
+                Status = WorkTaskStatuses.Todo
+            };
+
+            if (created)
+                db.Add(task);
+
+            task.MilestoneId = milestone.Id;
+            task.Milestone = milestone;
+            task.Title = form.Title.Trim();
+            task.Description = form.Description?.Trim();
+            task.ExpectedResult = form.ExpectedResult.Trim();
+            task.StartsOn = form.StartsOn.Date;
+            task.DueOn = form.DueOn.Date;
+
+            // Không nhận trạng thái từ form khi sửa nhiệm vụ.
+            // Trạng thái chỉ được thay đổi qua luồng cập nhật riêng.
+            task.UpdatedById = actor;
+            task.UpdatedAt = Now;
+
+            if (!created)
+                task.Revision++;
+
             await db.SaveChangesAsync();
-            await Audit(actor, milestone.CampaignId, milestone.StudentId, "TASK", task.Id, before, Snapshot(task),
-                created ? $"Giao nhiệm vụ: {task.Title}" : $"Sửa nhiệm vụ: {task.Title}; hạn {oldDue:dd/MM/yyyy} → {task.DueOn:dd/MM/yyyy}; {WorkTaskStatuses.Label(oldStatus!)} → {WorkTaskStatuses.Label(task.Status)}",
+
+            await Audit(
+                actor,
+                milestone.CampaignId,
+                milestone.StudentId,
+                "TASK",
+                task.Id,
+                before,
+                Snapshot(task),
+                created
+                    ? $"Giao nhiệm vụ: {task.Title}"
+                    : $"Sửa nhiệm vụ: {task.Title}; hạn {oldDue:dd/MM/yyyy} → {task.DueOn:dd/MM/yyyy}; trạng thái giữ nguyên: {WorkTaskStatuses.Label(oldStatus!)}",
                 created ? "Giao việc mới" : form.Reason!.Trim());
+
             return new(true, "Đã lưu nhiệm vụ và lịch sử.", task.Id);
         });
     }
+
+    public async Task<WorkPlanningResult> UpdateStudentStatus(
+    string actor, ulong taskId, int revision, string? reason)
+    {
+        if (!await HasRole(actor, AppRoles.Student))
+            return new(false, "Chỉ sinh viên mới được cập nhật trạng thái nhiệm vụ.");
+
+        var task = await db.Set<WorkTask>()
+            .Include(t => t.Milestone)
+            .SingleOrDefaultAsync(t => t.Id == taskId);
+
+        if (task?.Milestone is null ||
+            task.Milestone.StudentId != actor ||
+            !await CanRead(actor, task.Milestone.CampaignId, task.Milestone.StudentId))
+            return new(false, "Bạn không có quyền cập nhật nhiệm vụ này.");
+        if (task.Revision != revision)
+            return new(false, "Nhiệm vụ đã được cập nhật. Vui lòng tải lại trang.");
+        if (reason?.Trim().Length > 1000)
+            return new(false, "Nhận xét tối đa 1000 ký tự.");
+
+        var nextStatus = task.Status switch
+        {
+            WorkTaskStatuses.Todo => WorkTaskStatuses.InProgress,
+            WorkTaskStatuses.InProgress => WorkTaskStatuses.PendingReview,
+            _ => null
+        };
+
+        if (nextStatus is null)
+            return new(false, "Trạng thái hiện tại không cho phép sinh viên chuyển tiếp.");
+
+        var before = Snapshot(task);
+        var oldStatus = task.Status;
+
+        task.Status = nextStatus;
+        task.CompletedAt = null;
+        task.Revision++;
+        task.UpdatedById = actor;
+        task.UpdatedAt = Now;
+
+        var summary = $"Sinh viên chuyển trạng thái: {WorkTaskStatuses.Label(oldStatus)} → {WorkTaskStatuses.Label(nextStatus)}";
+
+        await Audit(
+            actor,
+            task.Milestone.CampaignId,
+            task.Milestone.StudentId,
+            "TASK",
+            task.Id,
+            before,
+            Snapshot(task),
+            summary,
+            string.IsNullOrWhiteSpace(reason) ? "Sinh viên cập nhật trạng thái" : reason.Trim());
+
+        try
+        {
+            await db.SaveChangesAsync();
+            return new(true, "Đã cập nhật trạng thái nhiệm vụ.", task.Id);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(false, "Nhiệm vụ vừa được cập nhật bởi người khác. Vui lòng tải lại.");
+        }
+    }
+
+    public async Task<WorkPlanningResult> ApproveTask(
+        string actor, ulong taskId, string? reason)
+    {
+        if (!await HasRole(actor, AppRoles.Lecturer))
+            return new(false, "Chỉ giảng viên mới được xác nhận hoàn thành.");
+
+        var task = await db.Set<WorkTask>()
+            .Include(t => t.Milestone)
+            .SingleOrDefaultAsync(t => t.Id == taskId);
+
+        if (task?.Milestone is null ||
+            !await CanEdit(actor, task.Milestone.CampaignId, task.Milestone.StudentId))
+            return new(false, "Bạn không phải giảng viên phụ trách nhiệm vụ này.");
+
+        if (task.Status != WorkTaskStatuses.PendingReview)
+            return new(false, "Chỉ nhiệm vụ đang chờ duyệt mới được xác nhận hoàn thành.");
+
+        if (reason?.Trim().Length > 1000)
+            return new(false, "Nhận xét tối đa 1000 ký tự.");
+
+        var before = Snapshot(task);
+        var oldStatus = task.Status;
+
+        task.Status = WorkTaskStatuses.Completed;
+        task.CompletedAt = Now;
+        task.Revision++;
+        task.UpdatedById = actor;
+        task.UpdatedAt = Now;
+
+        await Audit(
+            actor,
+            task.Milestone.CampaignId,
+            task.Milestone.StudentId,
+            "TASK",
+            task.Id,
+            before,
+            Snapshot(task),
+            $"Giảng viên xác nhận: {WorkTaskStatuses.Label(oldStatus)} → {WorkTaskStatuses.Label(WorkTaskStatuses.Completed)}",
+            string.IsNullOrWhiteSpace(reason) ? "Giảng viên xác nhận hoàn thành" : reason.Trim());
+
+        try
+        {
+            await db.SaveChangesAsync();
+            return new(true, "Đã xác nhận nhiệm vụ hoàn thành.", task.Id);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(false, "Nhiệm vụ vừa được cập nhật bởi người khác. Vui lòng tải lại.");
+        }
+    }
+
 
     private async Task Audit(string actor, ulong campaign, string student, string kind, ulong id, string? before, string after, string summary, string reason)
     {

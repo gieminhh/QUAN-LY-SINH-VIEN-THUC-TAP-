@@ -11,13 +11,30 @@
         <div class="mb-3"><label asp-for="Description" class="form-label">Mô tả công việc</label><textarea asp-for="Description" class="form-control" rows="3" maxlength="4000"></textarea></div>
         <div class="mb-3"><label asp-for="ExpectedResult" class="form-label">Kết quả cần đạt</label><textarea asp-for="ExpectedResult" class="form-control" rows="3" maxlength="2000" required></textarea></div>
         <div class="row g-3 mb-3"><div class="col-sm-6"><label asp-for="StartsOn" class="form-label">Ngày bắt đầu</label><input asp-for="StartsOn" type="date" class="form-control" required /></div><div class="col-sm-6"><label asp-for="DueOn" class="form-label">Hạn hoàn thành</label><input asp-for="DueOn" type="date" class="form-control" required /></div></div>
-        @if (Model.Id.HasValue)
-        {
-            <div class="mb-3"><label asp-for="Status" class="form-label">Trạng thái</label><select asp-for="Status" class="form-select">@foreach (var status in WorkTaskStatuses.All) { <option value="@status">@WorkTaskStatuses.Label(status)</option> }</select></div>
-            <div class="mb-3"><label asp-for="Reason" class="form-label">Lý do điều chỉnh / nhận xét</label><textarea asp-for="Reason" class="form-control" rows="2" maxlength="1000" required></textarea></div>
-        }
-        else { <input asp-for="Status" type="hidden" /><p class="small text-muted">Nhiệm vụ mới bắt đầu ở trạng thái Cần làm. Hạn tính đến hết ngày hiển thị theo giờ Việt Nam.</p> }
-        <button class="btn btn-primary">Lưu nhiệm vụ</button>
+    @if (Model.Id.HasValue)
+    {
+        <div class="mb-3">
+            <label class="form-label">Trạng thái hiện tại</label>
+            <input class="form-control"
+                value="@WorkTaskStatuses.Label(Model.Status)"
+                readonly />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Reason" class="form-label">Lý do điều chỉnh</label>
+            <textarea asp-for="Reason" class="form-control"
+                    rows="2" maxlength="1000" required></textarea>
+        </div>
+    }
+    else
+    {
+        <input asp-for="Status" type="hidden" />
+        <p class="small text-muted">
+            Nhiệm vụ mới bắt đầu ở trạng thái Cần làm.
+            Hạn tính đến hết ngày hiển thị theo giờ Việt Nam.
+        </p>
+    }        
+    <button class="btn btn-primary">Lưu nhiệm vụ</button>
     </form>
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

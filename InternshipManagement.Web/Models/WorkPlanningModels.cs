@@ -9,8 +9,12 @@ public static class WorkTaskStatuses
     public static readonly string[] All = [Todo, InProgress, PendingReview, Completed, Cancelled];
     public static string Label(string status) => status switch
     {
-        Todo => "Cần làm", InProgress => "Đang thực hiện", PendingReview => "Chờ duyệt",
-        Completed => "Hoàn thành", Cancelled => "Đã hủy", _ => status
+        Todo => "Cần làm",
+        InProgress => "Đang thực hiện",
+        PendingReview => "Chờ giảng viên duyệt",
+        Completed => "Hoàn thành",
+        Cancelled => "Đã hủy",
+        _ => status
     };
 }
 

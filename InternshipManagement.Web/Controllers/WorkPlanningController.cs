@@ -112,6 +112,36 @@ public class WorkPlanningController(ApplicationDbContext db, WorkPlanningService
         return model is null ? NotFound() : View(model);
     }
 
+
+    [HttpPost, Authorize(Roles = AppRoles.Student), ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateStudentStatus(
+        ulong id, int revision, string? reason)
+    {
+        var result = await work.UpdateStudentStatus(Actor, id, revision, reason);
+
+        if (!result.Success)
+            TempData["ErrorMessage"] = result.Message;
+        else
+            TempData["SuccessMessage"] = result.Message;
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, Authorize(Roles = AppRoles.Lecturer), ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveTask(
+        ulong id, string? reason)
+    {
+        var result = await work.ApproveTask(Actor, id, reason);
+
+        if (!result.Success)
+            TempData["ErrorMessage"] = result.Message;
+        else
+            TempData["SuccessMessage"] = result.Message;
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+
     private async Task ProfileLabel(ulong campaign, string student)
     {
         ViewBag.Profile = (await work.Profiles(Actor)).SingleOrDefault(p => p.CampaignId == campaign && p.StudentId == student);

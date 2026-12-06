@@ -53,4 +53,6 @@ public class WorkTaskDetail
     public bool CanEdit { get; set; }
     public bool IsOverdue { get; set; }
     public List<WorkChangeAudit> History { get; set; } = [];
+    public bool CanStudentUpdate { get; set; }
+    public bool CanApprove { get; set; }
 }
