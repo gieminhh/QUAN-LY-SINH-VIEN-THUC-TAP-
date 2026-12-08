@@ -28,9 +28,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<InternshipPlace> InternshipPlaces => Set<InternshipPlace>();
     public DbSet<InternshipRegistration> InternshipRegistrations => Set<InternshipRegistration>();
     public DbSet<InternshipRegistrationReview> InternshipRegistrationReviews => Set<InternshipRegistrationReview>();
+    public DbSet<InternshipChangeRequest> InternshipChangeRequests => Set<InternshipChangeRequest>();
     public DbSet<InternshipPosition> InternshipPositions => Set<InternshipPosition>();
     public DbSet<DoanhNghiep> DoanhNghieps => Set<DoanhNghiep>();
     public DbSet<HoSoUngTuyen> HoSoUngTuyens => Set<HoSoUngTuyen>();
+    public DbSet<TaiLieuThucTap> TaiLieuThucTaps => Set<TaiLieuThucTap>();
+    public DbSet<SyncLog> SyncLogs => Set<SyncLog>();
 
     public DbSet<TopicStudentAssignment> TopicStudentAssignments => Set<TopicStudentAssignment>();
     public DbSet<TopicAssignmentHistory> TopicAssignmentHistories => Set<TopicAssignmentHistory>();
@@ -47,6 +50,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.ConfigureParticipation();
         builder.ConfigureMatchingPublication();
         builder.ConfigureSupervision();
+        builder.ConfigureWorkPlanning();
 
         // Map ASP.NET Core Identity tables
         builder.Entity<ApplicationUser>(b =>
@@ -56,6 +60,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             b.Property(u => u.IsActive).HasDefaultValue(true);
             b.Property(u => u.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP(6)");
             b.Property(u => u.ClassName).HasColumnName("class_name");
+            b.Property(u => u.StudentCode).HasMaxLength(30);
+            b.Property(u => u.Gpa).HasPrecision(4, 2);
+            b.Property(u => u.GpaSource).HasMaxLength(50);
+            b.HasIndex(u => u.StudentCode).IsUnique();
             b.Property(u => u.MajorId).HasColumnName("major_id");
             b.Property(u => u.Skills).HasColumnName("skills");
             b.Property(u => u.Interests).HasColumnName("interests");
@@ -69,6 +77,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
              .WithMany()
              .HasForeignKey(u => u.DoanhNghiepId)
              .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<SyncLog>(b =>
+        {
+            b.ToTable("sync_logs");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.FileName).HasMaxLength(255).IsRequired();
+            b.Property(x => x.RunByUserId).HasMaxLength(255).IsRequired();
+            b.Property(x => x.ErrorDetails).HasColumnType("longtext");
         });
 
         builder.Entity<IdentityRole>(b =>
@@ -443,6 +460,30 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             .OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<InternshipChangeRequest>(b =>
+        {
+            b.ToTable("internship_change_requests");
+            b.HasIndex(r => new { r.CampaignId, r.Status });
+            b.HasIndex(r => new { r.StudentUserId, r.CreatedAt });
+            b.HasIndex(r => new { r.ChangeType, r.SourceId, r.Status });
+            b.HasIndex(r => r.PendingSourceKey).IsUnique();
+
+            b.HasOne(r => r.Campaign)
+             .WithMany()
+             .HasForeignKey(r => r.CampaignId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(r => r.StudentUser)
+             .WithMany()
+             .HasForeignKey(r => r.StudentUserId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(r => r.ReviewedByUser)
+             .WithMany()
+             .HasForeignKey(r => r.ReviewedByUserId)
+             .OnDelete(DeleteBehavior.SetNull);
+        });
+
         builder.Entity<DoanhNghiep>(b =>
         {
             b.HasIndex(d => d.MaSoThue).IsUnique();
@@ -488,7 +529,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
              .HasForeignKey(h => h.SinhVienId)
              .OnDelete(DeleteBehavior.Restrict);
         });
-        builder.Entity<CompanyMentor>(entity =>
+builder.Entity<CompanyMentor>(entity =>
         {
             entity.HasOne(m => m.InternshipPlace)
                 .WithMany()
@@ -517,6 +558,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
                 .WithMany()
                 .HasForeignKey(r => r.SupervisionAssignedByUserId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<TaiLieuThucTap>(b =>
+        {
+            b.ToTable("tai_lieu_thuc_tap");
+            b.HasIndex(t => t.SinhVienId);
+            b.HasOne(t => t.SinhVien)
+             .WithMany()
+             .HasForeignKey(t => t.SinhVienId)
+             .OnDelete(DeleteBehavior.Restrict);
+            b.HasOne(t => t.NguoiDuyet)
+             .WithMany()
+             .HasForeignKey(t => t.NguoiDuyetId)
+             .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

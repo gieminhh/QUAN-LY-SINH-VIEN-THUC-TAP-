@@ -90,6 +90,17 @@ namespace InternshipManagement.Web.Migrations
                         .HasMaxLength(180)
                         .HasColumnType("varchar(180)");
 
+                    b.Property<decimal?>("Gpa")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("decimal(4,2)");
+
+                    b.Property<string>("GpaSource")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<DateTime?>("GpaSyncedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Interests")
                         .HasMaxLength(2000)
                         .HasColumnType("varchar(2000)")
@@ -140,6 +151,10 @@ namespace InternshipManagement.Web.Migrations
                         .HasColumnType("varchar(2000)")
                         .HasColumnName("skills");
 
+                    b.Property<string>("StudentCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("tinyint(1)");
 
@@ -159,6 +174,9 @@ namespace InternshipManagement.Web.Migrations
                     b.HasIndex("NormalizedUserName")
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
+
+                    b.HasIndex("StudentCode")
+                        .IsUnique();
 
                     b.ToTable("AspNetUsers", (string)null);
                 });
@@ -389,6 +407,125 @@ namespace InternshipManagement.Web.Migrations
                         .IsUnique();
 
                     b.ToTable("ho_so_ung_tuyen");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.InternshipChangeRequest", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<ulong>("CampaignId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<string>("ChangeType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("change_type");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("EffectiveAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("effective_at");
+
+                    b.Property<long?>("FileSize")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_size");
+
+                    b.Property<ulong>("OldValueId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("old_value_id");
+
+                    b.Property<string>("OldValueSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("old_value_snapshot");
+
+                    b.Property<string>("OriginalFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("original_file_name");
+
+                    b.Property<string>("PendingSourceKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)")
+                        .HasColumnName("pending_source_key");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("reason");
+
+                    b.Property<ulong>("RequestedValueId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("requested_value_id");
+
+                    b.Property<string>("RequestedValueSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("requested_value_snapshot");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<string>("ReviewedByUserId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("reviewed_by_user_id");
+
+                    b.Property<string>("ReviewerComment")
+                        .HasColumnType("longtext")
+                        .HasColumnName("reviewer_comment");
+
+                    b.Property<ulong>("SourceId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StoredFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("stored_file_name");
+
+                    b.Property<string>("StudentUserId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("student_user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PendingSourceKey")
+                        .IsUnique();
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("CampaignId", "Status");
+
+                    b.HasIndex("StudentUserId", "CreatedAt");
+
+                    b.HasIndex("ChangeType", "SourceId", "Status");
+
+                    b.ToTable("internship_change_requests", (string)null);
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.InternshipPlace", b =>
@@ -1244,6 +1381,100 @@ namespace InternshipManagement.Web.Migrations
                     b.ToTable("supervision_policies");
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.SyncLog", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("ErrorDetails")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("RunByUserId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("SkippedRows")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UpdatedRows")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("sync_logs", (string)null);
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.TaiLieuThucTap", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("DuongDanLuu")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("duong_dan_luu");
+
+                    b.Property<string>("GhiChu")
+                        .HasColumnType("longtext")
+                        .HasColumnName("ghi_chu");
+
+                    b.Property<int>("LoaiTaiLieu")
+                        .HasColumnType("int")
+                        .HasColumnName("loai_tai_lieu");
+
+                    b.Property<DateTime?>("NgayDuyet")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("ngay_duyet");
+
+                    b.Property<DateTime>("NgayTai")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("ngay_tai");
+
+                    b.Property<string>("NguoiDuyetId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("nguoi_duyet_id");
+
+                    b.Property<string>("SinhVienId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("sinh_vien_id");
+
+                    b.Property<string>("TenFileGoc")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("ten_file_goc");
+
+                    b.Property<int>("TrangThai")
+                        .HasColumnType("int")
+                        .HasColumnName("trang_thai");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NguoiDuyetId");
+
+                    b.HasIndex("SinhVienId");
+
+                    b.ToTable("tai_lieu_thuc_tap", (string)null);
+                });
+
             modelBuilder.Entity("InternshipManagement.Web.Models.Term", b =>
                 {
                     b.Property<ulong>("Id")
@@ -1774,6 +2005,227 @@ namespace InternshipManagement.Web.Migrations
                     b.ToTable("user_role_scopes", (string)null);
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.WorkChangeAudit", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("ActorName")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("varchar(180)");
+
+                    b.Property<string>("AfterJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("BeforeJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<ulong>("CampaignId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<ulong>("EntityId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("EntityKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("EntityKind", "EntityId", "CreatedAt");
+
+                    b.ToTable("work_change_audits");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.WorkMilestone", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<ulong>("CampaignId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("varchar(4000)");
+
+                    b.Property<DateTime>("DueOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ExpectedResult")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<bool>("IsWeeklyPlan")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("varchar(250)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedById")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime?>("WeeklyStartsOn")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("date")
+                        .HasComputedColumnSql("CASE WHEN `IsWeeklyPlan` = 1 THEN `StartsOn` ELSE NULL END", true);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("CampaignId", "StudentId", "WeeklyStartsOn")
+                        .IsUnique();
+
+                    b.ToTable("work_milestones", t =>
+                        {
+                            t.HasCheckConstraint("chk_work_milestone_dates", "`DueOn` >= `StartsOn`");
+                        });
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.WorkTask", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("varchar(4000)");
+
+                    b.Property<DateTime>("DueOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ExpectedResult")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<ulong>("MilestoneId")
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("varchar(250)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedById")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("MilestoneId", "Status", "DueOn");
+
+                    b.ToTable("work_tasks", t =>
+                        {
+                            t.HasCheckConstraint("chk_work_task_completed", "(`Status` = 'COMPLETED' AND `CompletedAt` IS NOT NULL) OR (`Status` <> 'COMPLETED' AND `CompletedAt` IS NULL)");
+
+                            t.HasCheckConstraint("chk_work_task_dates", "`DueOn` >= `StartsOn`");
+
+                            t.HasCheckConstraint("chk_work_task_result", "CHAR_LENGTH(TRIM(`ExpectedResult`)) > 0");
+
+                            t.HasCheckConstraint("chk_work_task_status", "`Status` IN ('TODO','IN_PROGRESS','PENDING_REVIEW','COMPLETED','CANCELLED')");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -1984,6 +2436,32 @@ namespace InternshipManagement.Web.Migrations
                     b.Navigation("SinhVien");
 
                     b.Navigation("ViTriThucTap");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.InternshipChangeRequest", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "ReviewedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "StudentUser")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("ReviewedByUser");
+
+                    b.Navigation("StudentUser");
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.InternshipPlace", b =>
@@ -2321,6 +2799,24 @@ namespace InternshipManagement.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.TaiLieuThucTap", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "NguoiDuyet")
+                        .WithMany()
+                        .HasForeignKey("NguoiDuyetId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "SinhVien")
+                        .WithMany()
+                        .HasForeignKey("SinhVienId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("NguoiDuyet");
+
+                    b.Navigation("SinhVien");
+                });
+
             modelBuilder.Entity("InternshipManagement.Web.Models.Term", b =>
                 {
                     b.HasOne("InternshipManagement.Web.Models.AcademicYear", "AcademicYear")
@@ -2522,6 +3018,81 @@ namespace InternshipManagement.Web.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("InternshipManagement.Web.Models.WorkChangeAudit", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.WorkMilestone", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.WorkTask", b =>
+                {
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.WorkMilestone", "Milestone")
+                        .WithMany("Tasks")
+                        .HasForeignKey("MilestoneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InternshipManagement.Web.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Milestone");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -2642,6 +3213,11 @@ namespace InternshipManagement.Web.Migrations
                     b.Navigation("DerivedTopics");
 
                     b.Navigation("Lecturers");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.WorkMilestone", b =>
+                {
+                    b.Navigation("Tasks");
                 });
 #pragma warning restore 612, 618
         }

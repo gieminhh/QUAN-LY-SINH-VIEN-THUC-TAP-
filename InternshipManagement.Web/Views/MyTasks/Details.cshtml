@@ -1,0 +1,28 @@
+@model MyTaskDetailsViewModel
+@{
+    var task = Model.Task;
+    var milestone = task.Milestone!;
+    ViewData["Title"] = task.Title;
+}
+
+<div class="page-container" style="max-width: 1000px">
+    <a asp-action="Index">← Nhiệm vụ của tôi</a>
+    <h1 class="h4 my-3">@task.Title</h1>
+
+    <section class="card-custom p-4">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Đợt</dt>
+            <dd class="col-sm-9">@milestone.Campaign?.Name</dd>
+            <dt class="col-sm-3">Tuần / giai đoạn</dt>
+            <dd class="col-sm-9">@milestone.Title</dd>
+            <dt class="col-sm-3">Mô tả</dt>
+            <dd class="col-sm-9" style="white-space: pre-wrap">@task.Description</dd>
+            <dt class="col-sm-3">Kết quả cần đạt</dt>
+            <dd class="col-sm-9" style="white-space: pre-wrap">@task.ExpectedResult</dd>
+            <dt class="col-sm-3">Thời gian</dt>
+            <dd class="col-sm-9">@task.StartsOn.ToString("dd/MM/yyyy") – @task.DueOn.ToString("dd/MM/yyyy") (hết ngày, giờ VN)</dd>
+            <dt class="col-sm-3">Trạng thái</dt>
+            <dd class="col-sm-9">@WorkTaskStatuses.Label(task.Status)</dd>
+        </dl>
+    </section>
+</div>

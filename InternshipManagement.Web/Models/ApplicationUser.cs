@@ -16,6 +16,16 @@ public class ApplicationUser : IdentityUser
     [MaxLength(100)]
     public string? ClassName { get; set; }
 
+    [MaxLength(30)]
+    public string? StudentCode { get; set; }
+
+    public decimal? Gpa { get; set; }
+
+    [MaxLength(50)]
+    public string? GpaSource { get; set; }
+
+    public DateTime? GpaSyncedAt { get; set; }
+
     public ulong? MajorId { get; set; }
 
     public ulong? DoanhNghiepId { get; set; }

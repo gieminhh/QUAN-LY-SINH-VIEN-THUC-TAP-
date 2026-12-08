@@ -51,12 +51,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 // Domain Services
 builder.Services.AddScoped<IUserScopeService, UserScopeService>();
 builder.Services.AddScoped<ParticipationService>();
+builder.Services.AddScoped<GpaSyncService>();
 builder.Services.AddScoped<ITopicAssignmentService, TopicAssignmentService>();
 
 // Matching Publication
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<MatchingPublicationService>();
 builder.Services.AddScoped<SupervisionService>();
+builder.Services.AddScoped<WorkPlanningService>();
 
 // Authorization Policies
 builder.Services.AddAuthorization(options =>

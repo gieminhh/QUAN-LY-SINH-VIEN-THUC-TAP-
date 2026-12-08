@@ -24,6 +24,7 @@
         "Terms"
     }.Contains(currentController);
     var isLecturer = userRoles.Contains(AppRoles.Lecturer);
+    var isCompany = userRoles.Contains(AppRoles.Company);
 }
 
 <!DOCTYPE html>
@@ -385,6 +386,14 @@
             </div>
 
             <ul class="sidebar-menu">
+                @if (isStudent || isLecturer || isManager)
+                {
+                    <li class="menu-item"><a asp-controller="WorkPlanning" asp-action="Index" class="menu-link @(currentController == "WorkPlanning" ? "active" : "")"><span class="menu-link-content"><i class="bi bi-calendar-check menu-icon text-primary"></i><span class="menu-label fw-semibold">Kế hoạch & giao việc</span></span></a></li>
+                }
+                @if (isStudent)
+                {
+                    <li class="menu-item"><a asp-controller="MyTasks" asp-action="Index" class="menu-link @(currentController == "MyTasks" ? "active" : "")"><span class="menu-link-content"><i class="bi bi-calendar2-week menu-icon text-primary"></i><span class="menu-label fw-semibold">Nhiệm vụ &amp; thời hạn</span></span></a></li>
+                }
 
                 <!-- Trang chủ -->
                 <li class="menu-item">
@@ -490,6 +499,16 @@
                 <!-- Quản lý duyệt đề tài -->
                 @if (isManager)
                 {
+                    <li class="menu-item">
+                        <a asp-controller="InternshipChanges"
+                           asp-action="Review"
+                           class="menu-link @(currentController == "InternshipChanges" && currentAction == "Review" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-arrow-left-right menu-icon text-warning"></i>
+                                <span class="menu-label fw-semibold">Duyệt yêu cầu thay đổi</span>
+                            </span>
+                        </a>
+                    </li>
                     <li class="menu-item">
                         <a asp-controller="TopicApprovals"
                         asp-action="Index"
@@ -598,6 +617,26 @@
                 @if (isStudent)
                 {
                     <li class="menu-item">
+                        <a asp-controller="UngTuyen"
+                           asp-action="Index"
+                           class="menu-link @(currentController == "UngTuyen" && currentAction == "Index" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-search menu-icon text-primary"></i>
+                                <span class="menu-label fw-semibold">Tìm vị trí</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a asp-controller="UngTuyen"
+                           asp-action="HoSoCuaToi"
+                           class="menu-link @(currentController == "UngTuyen" && currentAction == "HoSoCuaToi" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-file-earmark-person menu-icon text-primary"></i>
+                                <span class="menu-label fw-semibold">Hồ sơ của tôi</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="menu-item">
                         <a asp-controller="InternshipRegistrations"
                            asp-action="Index"
                            class="menu-link @(currentController == "InternshipRegistrations" ? "active" : "")">
@@ -607,6 +646,55 @@
                                 <span class="menu-label fw-semibold">
                                     Đăng ký nơi thực tập
                                 </span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a asp-controller="InternshipChanges"
+                           asp-action="Index"
+                           class="menu-link @(currentController == "InternshipChanges" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-arrow-left-right menu-icon text-warning"></i>
+                                <span class="menu-label fw-semibold">Yêu cầu đổi đề tài / nơi thực tập</span>
+                            </span>
+                        </a>
+                    </li>
+                }
+                @if (isCompany)
+                {
+                    <li class="menu-item">
+                        <a asp-controller="UngTuyen"
+                           asp-action="DanhSachHoSo"
+                           class="menu-link @(currentController == "UngTuyen" && currentAction == "DanhSachHoSo" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-people menu-icon text-primary"></i>
+                                <span class="menu-label fw-semibold">Hồ sơ ứng viên</span>
+                            </span>
+                        </a>
+                    </li>
+                }
+                @if (SignInManager.IsSignedIn(User))
+                {
+                    <li class="menu-item">
+                        <a asp-controller="DoanhNghiep"
+                           asp-action="Index"
+                           class="menu-link @(currentController == "DoanhNghiep" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-buildings menu-icon text-primary"></i>
+                                <span class="menu-label fw-semibold">Doanh nghiệp</span>
+                            </span>
+                        </a>
+                    </li>
+                }
+                @if (isStudent || isLecturer || isAdmin)
+                {
+                    <li class="menu-item">
+                        <a asp-controller="TaiLieuThucTap"
+                           asp-action="Index"
+                           class="menu-link @(currentController == "TaiLieuThucTap" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-file-earmark-text menu-icon text-primary"></i>
+                                <span class="menu-label fw-semibold">Tài liệu thực tập</span>
                             </span>
                         </a>
                     </li>

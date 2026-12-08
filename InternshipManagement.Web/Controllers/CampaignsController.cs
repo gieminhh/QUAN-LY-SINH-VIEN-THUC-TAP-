@@ -40,11 +40,13 @@ public class CampaignsController : Controller
         ulong? majorFilter,
         int page = 1)
     {
-        int pageSize = 10;
+        const int pageSize = 10;
+        page = Math.Max(1, page);
         var currentUserId = _userManager.GetUserId(User)!;
 
         // Base query with includes
         var baseQuery = _context.Campaigns
+            .AsNoTracking()
             .Include(c => c.Term)
                 .ThenInclude(t => t!.AcademicYear)
             .Include(c => c.Major)
@@ -95,9 +97,12 @@ public class CampaignsController : Controller
             .ToListAsync();
 
         var campaignItems = new List<CampaignItemViewModel>();
+        // items được lấy từ accessibleQuery nên mọi chiến dịch trong trang
+        // đã được lọc theo đúng phạm vi quản lý của người dùng.
+        // Không cần gọi CanManageCampaignAsync thêm một lần cho từng dòng.
         foreach (var c in items)
         {
-            var canManage = await _scopeService.CanManageCampaignAsync(currentUserId, c.Id);
+            const bool canManage = true;
             campaignItems.Add(new CampaignItemViewModel
             {
                 Id = c.Id,
