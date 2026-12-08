@@ -1,0 +1,68 @@
+@model MyTasksIndexViewModel
+@using InternshipManagement.Web.Services
+@{
+    ViewData["Title"] = "Nhiệm vụ của tôi";
+    var filters = new[]
+    {
+        (Value: "all", Label: "Tất cả"),
+        (Value: "dueSoon", Label: "Sắp đến hạn"),
+        (Value: "overdue", Label: "Quá hạn")
+    };
+}
+
+<div class="page-container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 class="h4 mb-0">Nhiệm vụ của tôi</h1>
+        <a asp-action="Calendar" class="btn btn-outline-primary">Lịch chung theo tuần</a>
+    </div>
+
+    <div class="btn-group mb-3" role="group" aria-label="Lọc nhiệm vụ">
+        @foreach (var filter in filters)
+        {
+            <a asp-action="Index"
+               asp-route-filter="@filter.Value"
+               class="btn @(Model.Filter == filter.Value ? "btn-primary" : "btn-outline-primary")">
+                @filter.Label
+            </a>
+        }
+    </div>
+
+    @if (Model.Groups.Count == 0)
+    {
+        <div class="alert alert-info">Không có nhiệm vụ phù hợp.</div>
+    }
+
+    @foreach (var group in Model.Groups)
+    {
+        <section class="card-custom p-3 mb-3">
+            <h2 class="h5">@group.MilestoneTitle
+                <span class="badge bg-light text-dark">@(group.IsWeeklyPlan ? "Kế hoạch tuần" : "Giai đoạn")</span>
+            </h2>
+            <p class="small text-muted">@group.CampaignName · @group.StartsOn.ToString("dd/MM/yyyy") – @group.DueOn.ToString("dd/MM/yyyy")</p>
+            <div class="list-group list-group-flush">
+                @foreach (var task in group.Tasks)
+                {
+                    <a asp-action="Details" asp-route-id="@task.Id"
+                       class="list-group-item list-group-item-action d-flex flex-wrap justify-content-between gap-2">
+                        <span>
+                            <strong>@task.Title</strong><br />
+                            <small>@task.ExpectedResult</small>
+                        </span>
+                        <span class="text-nowrap">
+                            Hạn @task.DueOn.ToString("dd/MM/yyyy") · @WorkTaskStatuses.Label(task.Status)
+                            @switch (MyTaskRules.ClassifyDeadline(task.DueOn, task.Status, Model.Now))
+                            {
+                                case MyTaskDeadlineState.Overdue:
+                                    <span class="badge bg-danger">Quá hạn</span>
+                                    break;
+                                case MyTaskDeadlineState.DueSoon:
+                                    <span class="badge bg-warning text-dark">Sắp đến hạn</span>
+                                    break;
+                            }
+                        </span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+</div>

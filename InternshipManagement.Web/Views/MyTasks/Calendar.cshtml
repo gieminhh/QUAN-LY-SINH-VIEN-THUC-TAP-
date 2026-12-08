@@ -1,0 +1,54 @@
+@model MyTasksCalendarViewModel
+@{
+    ViewData["Title"] = "Lịch nhiệm vụ";
+}
+
+<div class="page-container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 mb-0">Lịch chung theo tuần</h1>
+        <a asp-action="Index" class="btn btn-outline-primary">Nhiệm vụ của tôi</a>
+    </div>
+
+    @if (Model.Campaigns.Count == 0)
+    {
+        <div class="alert alert-info">Bạn chưa tham gia đợt nào.</div>
+    }
+
+    @foreach (var campaign in Model.Campaigns)
+    {
+        <section class="mb-4">
+            <h2 class="h5">@campaign.Name</h2>
+            @if (campaign.Weeks.Count == 0)
+            {
+                <p class="text-muted">Đợt này chưa có mốc hoặc hạn cần theo dõi.</p>
+            }
+            @foreach (var week in campaign.Weeks)
+            {
+                <div class="card-custom p-3 mb-3">
+                    <h3 class="h6">Tuần @week.StartsOn.ToString("dd/MM/yyyy") – @week.EndsOn.ToString("dd/MM/yyyy")</h3>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var entry in week.Events)
+                        {
+                            <li class="list-group-item">
+                                <span class="text-muted">@entry.Date.ToString("dd/MM/yyyy") · @entry.Kind</span><br />
+                                @if (entry.IsOwnTask && entry.TaskId.HasValue)
+                                {
+                                    <a asp-action="Details" asp-route-id="@entry.TaskId">@entry.Title</a>
+                                }
+                                else
+                                {
+                                    <strong>@entry.Title</strong>
+                                }
+                                <span class="text-muted">· @entry.StudentName</span>
+                                @if (entry.Status is not null)
+                                {
+                                    <span>· @WorkTaskStatuses.Label(entry.Status)</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </section>
+    }
+</div>

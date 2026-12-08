@@ -390,6 +390,10 @@
                 {
                     <li class="menu-item"><a asp-controller="WorkPlanning" asp-action="Index" class="menu-link @(currentController == "WorkPlanning" ? "active" : "")"><span class="menu-link-content"><i class="bi bi-calendar-check menu-icon text-primary"></i><span class="menu-label fw-semibold">Kế hoạch & giao việc</span></span></a></li>
                 }
+                @if (isStudent)
+                {
+                    <li class="menu-item"><a asp-controller="MyTasks" asp-action="Index" class="menu-link @(currentController == "MyTasks" ? "active" : "")"><span class="menu-link-content"><i class="bi bi-calendar2-week menu-icon text-primary"></i><span class="menu-label fw-semibold">Nhiệm vụ &amp; thời hạn</span></span></a></li>
+                }
 
                 <!-- Trang chủ -->
                 <li class="menu-item">

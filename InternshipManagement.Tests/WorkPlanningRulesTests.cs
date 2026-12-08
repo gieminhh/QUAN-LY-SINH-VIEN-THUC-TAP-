@@ -59,4 +59,35 @@ public class WorkPlanningRulesTests
         var today = new DateTime(2026, 12, 5);
         Assert.Equal(expected, WorkPlanningRules.IsOverdue(new WorkTask { Status = status, DueOn = today.AddDays(offset) }, today));
     }
+
+    [Fact]
+    public void MyTaskDeadlineClassificationHandlesOverdueAndThreeDayBoundary()
+    {
+        var now = new DateTime(2026, 12, 5, 15, 30, 0);
+
+        Assert.Equal(MyTaskDeadlineState.Overdue,
+            MyTaskRules.ClassifyDeadline(now.Date.AddDays(-1), WorkTaskStatuses.Todo, now));
+        Assert.Equal(MyTaskDeadlineState.DueSoon,
+            MyTaskRules.ClassifyDeadline(now.Date.AddDays(MyTaskRules.DueSoonDays), WorkTaskStatuses.InProgress, now));
+        Assert.Equal(MyTaskDeadlineState.Normal,
+            MyTaskRules.ClassifyDeadline(now.Date.AddDays(MyTaskRules.DueSoonDays + 1), WorkTaskStatuses.Todo, now));
+    }
+
+    [Fact]
+    public void CompletedOrMissingDeadlineIsNotClassifiedAsDue()
+    {
+        var now = new DateTime(2026, 12, 5, 15, 30, 0);
+
+        Assert.Equal(MyTaskDeadlineState.Normal,
+            MyTaskRules.ClassifyDeadline(now.Date.AddDays(-1), WorkTaskStatuses.Completed, now));
+        Assert.Equal(MyTaskDeadlineState.Normal,
+            MyTaskRules.ClassifyDeadline(null, WorkTaskStatuses.Todo, now));
+    }
+
+    [Fact]
+    public void StudentCannotAccessAnotherStudentsTask()
+    {
+        Assert.False(MyTaskRules.CanAccessTask("student-b", "student-a"));
+        Assert.True(MyTaskRules.CanAccessTask("student-a", "student-a"));
+    }
 }
