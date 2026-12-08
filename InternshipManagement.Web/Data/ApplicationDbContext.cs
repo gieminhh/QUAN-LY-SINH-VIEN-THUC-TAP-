@@ -33,6 +33,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<DoanhNghiep> DoanhNghieps => Set<DoanhNghiep>();
     public DbSet<HoSoUngTuyen> HoSoUngTuyens => Set<HoSoUngTuyen>();
     public DbSet<TaiLieuThucTap> TaiLieuThucTaps => Set<TaiLieuThucTap>();
+    public DbSet<SyncLog> SyncLogs => Set<SyncLog>();
 
     public DbSet<TopicStudentAssignment> TopicStudentAssignments => Set<TopicStudentAssignment>();
     public DbSet<TopicAssignmentHistory> TopicAssignmentHistories => Set<TopicAssignmentHistory>();
@@ -55,6 +56,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             b.Property(u => u.IsActive).HasDefaultValue(true);
             b.Property(u => u.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP(6)");
             b.Property(u => u.ClassName).HasColumnName("class_name");
+            b.Property(u => u.StudentCode).HasMaxLength(30);
+            b.Property(u => u.Gpa).HasPrecision(4, 2);
+            b.Property(u => u.GpaSource).HasMaxLength(50);
+            b.HasIndex(u => u.StudentCode).IsUnique();
             b.Property(u => u.MajorId).HasColumnName("major_id");
             b.Property(u => u.Skills).HasColumnName("skills");
             b.Property(u => u.Interests).HasColumnName("interests");
@@ -68,6 +73,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
              .WithMany()
              .HasForeignKey(u => u.DoanhNghiepId)
              .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<SyncLog>(b =>
+        {
+            b.ToTable("sync_logs");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.FileName).HasMaxLength(255).IsRequired();
+            b.Property(x => x.RunByUserId).HasMaxLength(255).IsRequired();
+            b.Property(x => x.ErrorDetails).HasColumnType("longtext");
         });
 
         builder.Entity<IdentityRole>(b =>

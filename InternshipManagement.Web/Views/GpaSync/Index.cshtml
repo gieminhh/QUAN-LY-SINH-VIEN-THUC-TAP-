@@ -1,0 +1,55 @@
+@model GpaSyncPage
+@{
+    ViewData["Title"] = "Đồng bộ GPA";
+}
+
+<h3>Đồng bộ GPA sinh viên</h3>
+<p>Tệp CSV cần có header <code>MaSV,GPA</code>. GPA theo thang 4.</p>
+
+<form asp-action="Import" method="post" enctype="multipart/form-data" class="card p-3 mb-4">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <label asp-for="CsvFile" class="form-label">Tệp CSV (tối đa 5 MB)</label>
+    <input asp-for="CsvFile" type="file" accept=".csv,text/csv" class="form-control mb-3" />
+    <button type="submit" class="btn btn-primary">Đồng bộ</button>
+</form>
+
+@if (Model.Result is not null)
+{
+    <section class="card p-3 mb-4">
+        <h4>Kết quả đồng bộ</h4>
+        <p>Tổng dòng: @Model.Result.TotalRows; đã cập nhật: @Model.Result.UpdatedRows; đã bỏ qua: @Model.Result.SkippedRows</p>
+        @if (!string.IsNullOrEmpty(Model.Result.ErrorDetails))
+        {
+            <h5>Chi tiết lỗi (số dòng, mã SV, lý do)</h5>
+            <pre>@Model.Result.ErrorDetails</pre>
+        }
+    </section>
+}
+
+<h4>20 lần đồng bộ gần nhất</h4>
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Thời gian</th>
+                <th>Tệp</th>
+                <th>Tổng dòng</th>
+                <th>Đã cập nhật</th>
+                <th>Đã bỏ qua</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var log in Model.RecentLogs)
+        {
+            <tr>
+                <td>@log.StartedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td>@log.FileName</td>
+                <td>@log.TotalRows</td>
+                <td>@log.UpdatedRows</td>
+                <td>@log.SkippedRows</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

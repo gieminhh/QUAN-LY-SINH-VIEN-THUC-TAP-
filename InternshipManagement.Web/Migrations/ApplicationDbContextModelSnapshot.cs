@@ -90,6 +90,17 @@ namespace InternshipManagement.Web.Migrations
                         .HasMaxLength(180)
                         .HasColumnType("varchar(180)");
 
+                    b.Property<decimal?>("Gpa")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("decimal(4,2)");
+
+                    b.Property<string>("GpaSource")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<DateTime?>("GpaSyncedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Interests")
                         .HasMaxLength(2000)
                         .HasColumnType("varchar(2000)")
@@ -140,6 +151,10 @@ namespace InternshipManagement.Web.Migrations
                         .HasColumnType("varchar(2000)")
                         .HasColumnName("skills");
 
+                    b.Property<string>("StudentCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("tinyint(1)");
 
@@ -159,6 +174,9 @@ namespace InternshipManagement.Web.Migrations
                     b.HasIndex("NormalizedUserName")
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
+
+                    b.HasIndex("StudentCode")
+                        .IsUnique();
 
                     b.ToTable("AspNetUsers", (string)null);
                 });
@@ -1361,6 +1379,42 @@ namespace InternshipManagement.Web.Migrations
                     b.HasKey("CampaignId");
 
                     b.ToTable("supervision_policies");
+                });
+
+            modelBuilder.Entity("InternshipManagement.Web.Models.SyncLog", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned");
+
+                    b.Property<string>("ErrorDetails")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("RunByUserId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("SkippedRows")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UpdatedRows")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("sync_logs", (string)null);
                 });
 
             modelBuilder.Entity("InternshipManagement.Web.Models.TaiLieuThucTap", b =>

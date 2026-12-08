@@ -51,6 +51,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 // Domain Services
 builder.Services.AddScoped<IUserScopeService, UserScopeService>();
 builder.Services.AddScoped<ParticipationService>();
+builder.Services.AddScoped<GpaSyncService>();
 builder.Services.AddScoped<ITopicAssignmentService, TopicAssignmentService>();
 
 // Matching Publication
