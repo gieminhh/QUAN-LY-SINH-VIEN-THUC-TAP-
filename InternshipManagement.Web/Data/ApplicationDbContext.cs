@@ -40,6 +40,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<TopicAssignmentGroup> TopicAssignmentGroups => Set<TopicAssignmentGroup>();
     public DbSet<StudentTopicPreference> StudentTopicPreferences => Set<StudentTopicPreference>();
     public DbSet<CampaignParticipant> CampaignParticipants => Set<CampaignParticipant>();
+    public DbSet<CompanyMentor> CompanyMentors => Set<CompanyMentor>();
+    public DbSet<ChangeRequest> ChangeRequests => Set<ChangeRequest>();
+    public DbSet<InternshipMilestone> InternshipMilestones => Set<InternshipMilestone>();
+    public DbSet<InternshipProgressReport> InternshipProgressReports => Set<InternshipProgressReport>();
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -525,6 +529,37 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
              .HasForeignKey(h => h.SinhVienId)
              .OnDelete(DeleteBehavior.Restrict);
         });
+builder.Entity<CompanyMentor>(entity =>
+        {
+            entity.HasOne(m => m.InternshipPlace)
+                .WithMany()
+                .HasForeignKey(m => m.InternshipPlaceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(m => m.User)
+                .WithMany()
+                .HasForeignKey(m => m.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<InternshipRegistration>(entity =>
+        {
+            entity.HasOne(r => r.AdvisorUser)
+                .WithMany()
+                .HasForeignKey(r => r.AdvisorUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(r => r.CompanyMentor)
+                .WithMany()
+                .HasForeignKey(r => r.CompanyMentorId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(r => r.SupervisionAssignedByUser)
+                .WithMany()
+                .HasForeignKey(r => r.SupervisionAssignedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
         builder.Entity<TaiLieuThucTap>(b =>
         {
             b.ToTable("tai_lieu_thuc_tap");

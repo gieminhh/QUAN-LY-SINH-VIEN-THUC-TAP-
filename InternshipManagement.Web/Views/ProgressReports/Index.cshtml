@@ -1,0 +1,181 @@
+@model List<InternshipManagement.Web.Models.InternshipProgressReport>
+@{
+    ViewData["Title"] = "Báo cáo & Nhật ký thực tập";
+    var campaigns = ViewBag.Campaigns as List<InternshipManagement.Web.Models.Campaign> ?? new();
+    var milestones = ViewBag.Milestones as List<InternshipManagement.Web.Models.InternshipMilestone> ?? new();
+    ulong selectedCampaignId = ViewBag.SelectedCampaignId ?? 0UL;
+    string statusFilter = ViewBag.StatusFilter ?? "ALL";
+    bool isStudent = ViewBag.IsStudent ?? false;
+    bool canReview = ViewBag.CanReview ?? false;
+}
+
+<div class="page-container">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold text-primary mb-1">
+                <i class="bi bi-journal-check me-2"></i>Nộp báo cáo / Nhật ký thực tập & Đánh giá
+            </h4>
+            <div class="text-muted small">Sinh viên cập nhật tiến độ định kỳ; Giảng viên rà soát, chấm điểm và phản hồi.</div>
+        </div>
+        <form method="get" class="d-flex gap-2">
+            <select name="campaignId" class="form-select form-select-sm" onchange="this.form.submit()">
+                @foreach (var c in campaigns)
+                {
+                    <option value="@c.Id" selected="@(c.Id == selectedCampaignId)">@c.Name</option>
+                }
+            </select>
+            <select name="statusFilter" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="ALL" selected="@(statusFilter == "ALL")">Tất cả trạng thái</option>
+                <option value="SUBMITTED" selected="@(statusFilter == "SUBMITTED")">Chờ GV đánh giá</option>
+                <option value="APPROVED" selected="@(statusFilter == "APPROVED")">Đạt yêu cầu</option>
+                <option value="REVISION_REQUIRED" selected="@(statusFilter == "REVISION_REQUIRED")">Cần bổ sung</option>
+            </select>
+        </form>
+    </div>
+
+    @if (isStudent)
+    {
+        <div class="card card-custom p-3 mb-4">
+            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-upload me-1"></i>Nộp nhật ký / Báo cáo tiến độ định kỳ</h6>
+            <form method="post" asp-action="Submit" class="row g-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="campaignId" value="@selectedCampaignId" />
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Tuần thứ</label>
+                    <input type="number" name="weekNumber" value="1" min="1" max="52" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Gắn với mốc kế hoạch</label>
+                    <select name="milestoneId" class="form-select form-select-sm">
+                        <option value="">-- Báo cáo định kỳ tự do --</option>
+                        @foreach (var m in milestones)
+                        {
+                            <option value="@m.Id">Tuần @m.WeekNumber: @m.Title</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Tiêu đề báo cáo <span class="text-danger">*</span></label>
+                    <input type="text" name="title" class="form-control form-control-sm" required placeholder="VD: Báo cáo tiến độ tuần 1" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Hoàn thành (%)</label>
+                    <input type="number" name="completionPercent" value="50" min="0" max="100" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Công việc đã thực hiện <span class="text-danger">*</span></label>
+                    <textarea name="workDone" rows="2" class="form-control form-control-sm" required placeholder="Chi tiết các đầu việc đã hoàn thành trong tuần..."></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Kế hoạch tuần tiếp theo & Khó khăn</label>
+                    <textarea name="nextPlan" rows="2" class="form-control form-control-sm" placeholder="Dự kiến công việc tuần tới hoặc vướng mắc cần hỗ trợ..."></textarea>
+                </div>
+                <div class="col-md-9">
+                    <label class="form-label small fw-semibold">Link minh chứng (GitHub / Google Drive / Tài liệu)</label>
+                    <input type="url" name="evidenceUrl" class="form-control form-control-sm" placeholder="https://github.com/..." />
+                </div>
+                <div class="col-md-3 d-flex align-items-end justify-content-end">
+                    <button type="submit" class="btn btn-sm btn-usmart w-100"><i class="bi bi-send-check me-1"></i>Nộp báo cáo</button>
+                </div>
+            </form>
+        </div>
+    }
+
+    <div class="card card-custom">
+        <div class="card-header-custom">Danh sách nhật ký & báo cáo tiến độ (@Model.Count)</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tuần / Sinh viên</th>
+                        <th>Nội dung báo cáo</th>
+                        <th style="width: 130px;">Tiến độ</th>
+                        <th class="text-center">Đánh giá của GV</th>
+                        @if (canReview)
+                        {
+                            <th class="text-end pe-3" style="width: 260px;">Rà soát & Phản hồi</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var r in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="badge bg-info text-dark mb-1">Tuần @r.WeekNumber</span>
+                                    <div class="fw-bold">@(r.StudentUser?.FullName ?? r.StudentUserId)</div>
+                                    <div class="text-muted">@r.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-primary">@r.Title</div>
+                                    <div><strong>Đã làm:</strong> @r.WorkDone</div>
+                                    @if (!string.IsNullOrWhiteSpace(r.NextPlan))
+                                    {
+                                        <div class="text-muted"><strong>Kế hoạch tiếp:</strong> @r.NextPlan</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(r.EvidenceUrl))
+                                    {
+                                        <a href="@r.EvidenceUrl" target="_blank" class="text-decoration-none"><i class="bi bi-link-45deg"></i>Xem minh chứng</a>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 16px;">
+                                        <div class="progress-bar bg-success" style="width: @r.CompletionPercent%;">@r.CompletionPercent%</div>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    @if (r.ReviewStatus == "APPROVED")
+                                    {
+                                        <span class="badge bg-success">Đạt yêu cầu</span>
+                                    }
+                                    else if (r.ReviewStatus == "REVISION_REQUIRED")
+                                    {
+                                        <span class="badge bg-danger">Cần bổ sung</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">Chờ đánh giá</span>
+                                    }
+                                    @if (r.Score.HasValue)
+                                    {
+                                        <div class="fw-bold text-primary mt-1">Điểm: @r.Score.Value.ToString("0.0")</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(r.LecturerFeedback))
+                                    {
+                                        <div class="text-muted fst-italic mt-1 text-start">"@r.LecturerFeedback"</div>
+                                    }
+                                </td>
+                                @if (canReview)
+                                {
+                                    <td class="text-end pe-3">
+                                        <form method="post" asp-action="Review" class="d-flex flex-column gap-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <div class="d-flex gap-1">
+                                                <select name="reviewStatus" class="form-select form-select-sm">
+                                                    <option value="APPROVED" selected="@(r.ReviewStatus == "APPROVED")">Đạt</option>
+                                                    <option value="REVISION_REQUIRED" selected="@(r.ReviewStatus == "REVISION_REQUIRED")">Cần bổ sung</option>
+                                                </select>
+                                                <input type="number" step="0.5" min="0" max="10" name="score" value="@r.Score" class="form-control form-control-sm" style="width: 75px;" placeholder="Điểm" />
+                                            </div>
+                                            <input type="text" name="lecturerFeedback" value="@r.LecturerFeedback" class="form-control form-control-sm" placeholder="Nhận xét cho SV..." />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-check2 me-1"></i>Lưu đánh giá</button>
+                                        </form>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">Chưa có báo cáo tiến độ nào.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

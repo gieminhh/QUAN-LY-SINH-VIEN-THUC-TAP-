@@ -74,7 +74,7 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddControllersWithViews();
-
+builder.Services.AddScoped<SupervisionAssignmentService>();
 var app = builder.Build();
 
 // Seed initial roles, data, and default admin account
