@@ -72,6 +72,33 @@ public class InternshipRegistration
 
     [Column("updated_at")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    // --- Bổ sung cho Issue #35 ---
+    [MaxLength(255)]
+    [Column("advisor_user_id")]
+    public string? AdvisorUserId { get; set; }
+
+    [Column("company_mentor_id")]
+    public ulong? CompanyMentorId { get; set; }
+
+    [Column("supervision_assigned_at")]
+    public DateTime? SupervisionAssignedAt { get; set; }
+
+    [MaxLength(255)]
+    [Column("supervision_assigned_by_user_id")]
+    public string? SupervisionAssignedByUserId { get; set; }
+
+    [Column("supervision_note", TypeName = "longtext")]
+    public string? SupervisionNote { get; set; }
+
+    // --- Navigation properties bổ sung ---
+    [ForeignKey(nameof(AdvisorUserId))]
+    public virtual ApplicationUser? AdvisorUser { get; set; }
+
+    [ForeignKey(nameof(CompanyMentorId))]
+    public virtual CompanyMentor? CompanyMentor { get; set; }
+
+    [ForeignKey(nameof(SupervisionAssignedByUserId))]
+    public virtual ApplicationUser? SupervisionAssignedByUser { get; set; }
 
     [ForeignKey(nameof(CampaignId))]
     public virtual Campaign? Campaign { get; set; }

@@ -1,0 +1,198 @@
+@model List<InternshipManagement.Web.Models.ChangeRequest>
+@{
+    ViewData["Title"] = "Yêu cầu đổi đề tài / đơn vị thực tập";
+    bool isManager = ViewBag.IsManager ?? false;
+    var campaigns = ViewBag.Campaigns as List<InternshipManagement.Web.Models.Campaign> ?? new();
+    var topics = ViewBag.Topics as List<InternshipManagement.Web.Models.Topic> ?? new();
+    var places = ViewBag.Places as List<InternshipManagement.Web.Models.InternshipPlace> ?? new();
+}
+
+<div class="page-container">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold text-primary mb-1">
+                <i class="bi bi-arrow-left-right me-2"></i>Đổi đề tài / Đơn vị thực tập & Nhật ký thay đổi
+            </h4>
+            <div class="text-muted small">Quản lý đề xuất điều chỉnh đề tài, nơi thực tập và lưu vết lịch sử phê duyệt.</div>
+        </div>
+    </div>
+
+    @if (!isManager)
+    {
+        <div class="card card-custom p-3 mb-4">
+            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-plus-circle me-1"></i>Gửi yêu cầu thay đổi mới</h6>
+            <form method="post" asp-action="Create" class="row g-3">
+                @Html.AntiForgeryToken()
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Đợt đào tạo / thực tập</label>
+                    <select name="campaignId" class="form-select form-select-sm" required>
+                        @foreach (var c in campaigns)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Loại yêu cầu</label>
+                    <select name="requestType" id="reqTypeSelect" class="form-select form-select-sm" onchange="toggleChangeType()">
+                        <option value="TOPIC">Xin đổi đề tài</option>
+                        <option value="PLACE">Xin đổi đơn vị thực tập</option>
+                    </select>
+                </div>
+                <div class="col-md-5" id="topicGroup">
+                    <label class="form-label small fw-semibold">Đề tài mới đề xuất</label>
+                    <select name="newTopicId" class="form-select form-select-sm">
+                        <option value="">-- Chọn đề tài mới --</option>
+                        @foreach (var t in topics)
+                        {
+                            <option value="@t.Id">@t.Title</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-5 d-none" id="placeGroup">
+                    <label class="form-label small fw-semibold">Đơn vị thực tập mới</label>
+                    <select name="newPlaceId" class="form-select form-select-sm">
+                        <option value="">-- Chọn doanh nghiệp mới --</option>
+                        @foreach (var p in places)
+                        {
+                            <option value="@p.Id">@p.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4 d-none" id="positionGroup">
+                    <label class="form-label small fw-semibold">Vị trí thực tập mới</label>
+                    <input type="text" name="newPositionTitle" class="form-control form-control-sm" placeholder="VD: Backend .NET Intern" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Lý do xin thay đổi <span class="text-danger">*</span></label>
+                    <textarea name="reason" rows="2" class="form-control form-control-sm" required placeholder="Nêu rõ lý do xin đổi đề tài hoặc đơn vị thực tập..."></textarea>
+                </div>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-sm btn-usmart"><i class="bi bi-send me-1"></i>Gửi đề xuất</button>
+                </div>
+            </form>
+        </div>
+    }
+
+    <div class="card card-custom">
+        <div class="card-header-custom">Lịch sử đề xuất & xét duyệt thay đổi (@Model.Count)</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Sinh viên</th>
+                        <th>Loại</th>
+                        <th>Nội dung thay đổi (Cũ → Mới)</th>
+                        <th>Lý do</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th>Nhật ký xử lý</th>
+                        @if (isManager)
+                        {
+                            <th class="text-end pe-3">Xét duyệt</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@(item.StudentUser?.FullName ?? item.StudentUserId)</div>
+                                    <div class="text-muted">@item.Campaign?.Name</div>
+                                </td>
+                                <td>
+                                    @if (item.RequestType == "TOPIC")
+                                    {
+                                        <span class="badge bg-info text-dark">Đổi đề tài</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary">Đổi đơn vị TT</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.RequestType == "TOPIC")
+                                    {
+                                        <div class="text-muted text-decoration-line-through">@(item.OldTopic?.Title ?? "Chưa có đề tài")</div>
+                                        <div class="fw-semibold text-success"><i class="bi bi-arrow-right me-1"></i>@(item.NewTopic?.Title ?? $"#{item.NewTopicId}")</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-muted text-decoration-line-through">@(item.OldPlace?.Name ?? "Chưa có nơi TT")</div>
+                                        <div class="fw-semibold text-success"><i class="bi bi-arrow-right me-1"></i>@(item.NewPlace?.Name ?? $"#{item.NewPlaceId}")</div>
+                                    }
+                                </td>
+                                <td style="max-width: 240px;">@item.Reason</td>
+                                <td class="text-center">
+                                    @if (item.Status == "PENDING")
+                                    {
+                                        <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                    }
+                                    else if (item.Status == "APPROVED")
+                                    {
+                                        <span class="badge bg-success">Đã duyệt</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Từ chối</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="text-muted">Gửi: @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                    @if (item.ReviewedAt.HasValue)
+                                    {
+                                        <div>Duyệt: <strong>@(item.ReviewedByUser?.FullName ?? "Quản lý")</strong> (@item.ReviewedAt.Value.ToLocalTime().ToString("dd/MM HH:mm"))</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.ReviewerNote))
+                                        {
+                                            <div class="text-muted fst-italic">Ghi chú: @item.ReviewerNote</div>
+                                        }
+                                    }
+                                </td>
+                                @if (isManager)
+                                {
+                                    <td class="text-end pe-3">
+                                        @if (item.Status == "PENDING")
+                                        {
+                                            <form method="post" asp-action="Review" class="d-flex flex-column gap-1">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <input type="text" name="reviewerNote" class="form-control form-control-sm" placeholder="Ghi chú duyệt..." />
+                                                <div class="d-flex gap-1 justify-content-end">
+                                                    <button type="submit" name="decision" value="APPROVED" class="btn btn-success btn-sm" title="Duyệt"><i class="bi bi-check-lg"></i></button>
+                                                    <button type="submit" name="decision" value="REJECTED" class="btn btn-danger btn-sm" title="Từ chối"><i class="bi bi-x-lg"></i></button>
+                                                </div>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Đã chốt</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">Chưa có yêu cầu thay đổi nào.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleChangeType() {
+            const val = document.getElementById('reqTypeSelect').value;
+            document.getElementById('topicGroup').classList.toggle('d-none', val !== 'TOPIC');
+            document.getElementById('placeGroup').classList.toggle('d-none', val !== 'PLACE');
+            document.getElementById('positionGroup').classList.toggle('d-none', val !== 'PLACE');
+        }
+    </script>
+}

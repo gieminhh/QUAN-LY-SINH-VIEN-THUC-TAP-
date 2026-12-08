@@ -611,6 +611,73 @@
                         </a>
                     </li>
                 }
+                <!-- Issue #35: Phân công Mentor DN & GV theo dõi -->
+                @if (isManager)
+                {
+                    <li class="menu-item">
+                        <a asp-controller="SupervisionAssignments"
+                           asp-action="Index"
+                           class="menu-link @(currentController == "SupervisionAssignments" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-person-check-fill menu-icon text-success"></i>
+                                <span class="menu-label fw-semibold">
+                                    Phân công GV & Mentor DN
+                                </span>
+                            </span>
+                        </a>
+                    </li>
+                }
+
+                <!-- Issue #36: Xin đổi đề tài / đơn vị thực tập -->
+                @if (isStudent || isManager)
+                {
+                    <li class="menu-item">
+                        <a asp-controller="ChangeRequests"
+                           asp-action="Index"
+                           class="menu-link @(currentController == "ChangeRequests" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-arrow-left-right menu-icon text-warning"></i>
+                                <span class="menu-label fw-semibold">
+                                    @(isManager ? "Duyệt đổi đề tài / nơi TT" : "Xin đổi đề tài / nơi TT")
+                                </span>
+                            </span>
+                        </a>
+                    </li>
+                }
+
+                <!-- Issue #37: Kế hoạch tuần & Milestone -->
+                @if (isLecturer || isStudent || isManager)
+                {
+                    <li class="menu-item">
+                        <a asp-controller="WeeklyPlans"
+                           asp-action="Index"
+                           class="menu-link @(currentController == "WeeklyPlans" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-calendar2-week menu-icon text-info"></i>
+                                <span class="menu-label fw-semibold">
+                                    Kế hoạch tuần & Milestone
+                                </span>
+                            </span>
+                        </a>
+                    </li>
+                }
+
+                <!-- Issue #38: Báo cáo tiến độ & Nhật ký thực tập -->
+                @if (isStudent || isLecturer || isManager)
+                {
+                    <li class="menu-item">
+                        <a asp-controller="ProgressReports"
+                           asp-action="Index"
+                           class="menu-link @(currentController == "ProgressReports" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-journal-check menu-icon text-primary"></i>
+                                <span class="menu-label fw-semibold">
+                                    @(isStudent ? "Nộp báo cáo / Nhật ký TT" : "Đánh giá báo cáo / Nhật ký")
+                                </span>
+                            </span>
+                        </a>
+                    </li>
+                }
                 <!-- Quản lý danh mục đào tạo -->
                 @if (isAdmin || isTrainingManager)
                 {
