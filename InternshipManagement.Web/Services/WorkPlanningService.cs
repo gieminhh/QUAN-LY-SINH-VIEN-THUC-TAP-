@@ -37,15 +37,80 @@ public sealed class WorkPlanningService(ApplicationDbContext db, TimeProvider cl
     public async Task<bool> CanRead(string actor, ulong campaign, string student) =>
         await (await VisibleAssignments(actor)).AnyAsync(a => a.CampaignId == campaign && a.StudentUserId == student);
 
+    
     public async Task<bool> CanEdit(string actor, ulong campaign, string student)
     {
-        if (actor == student || !await HasRole(actor, AppRoles.Lecturer)) return false;
-        return await db.LecturerCampaignAssignments.AnyAsync(a => a.CampaignId == campaign && a.StudentUserId == student && a.LecturerUserId == actor &&
-            (a.Status == LecturerAssignmentStatuses.Assigned || a.Status == LecturerAssignmentStatuses.ApprovedException) &&
-            a.Campaign!.Status != CampaignStatuses.Draft && a.Campaign.Status != CampaignStatuses.Archived &&
-            a.Student!.IsActive && a.Student.MajorId == a.Campaign.MajorId &&
-            db.UserRoles.Any(ur => ur.UserId == student && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == AppRoles.Student)));
+        // Không cho sinh viên tự tạo hoặc chỉnh sửa kế hoạch.
+        if (string.IsNullOrWhiteSpace(actor) ||
+            string.IsNullOrWhiteSpace(student) ||
+            actor == student)
+        {
+            return false;
+        }
+
+        // Người thao tác phải có tài khoản hoạt động và vai trò Lecturer.
+        if (!await HasRole(actor, AppRoles.Lecturer))
+        {
+            return false;
+        }
+
+        // Kiểm tra phân công, đợt thực tập và sinh viên bằng JOIN.
+        var assignment = await (
+            from a in db.LecturerCampaignAssignments.AsNoTracking()
+            join c in db.Campaigns.AsNoTracking()
+                on a.CampaignId equals c.Id
+            join s in db.Users.AsNoTracking()
+                on a.StudentUserId equals s.Id
+            where a.CampaignId == campaign
+                && a.StudentUserId == student
+                && a.LecturerUserId == actor
+            select new
+            {
+                a.Status,
+                CampaignStatus = c.Status,
+                StudentActive = s.IsActive,
+                StudentMajorId = s.MajorId,
+                CampaignMajorId = c.MajorId
+            }
+        ).FirstOrDefaultAsync();
+
+        if (assignment == null)
+        {
+            return false;
+        }
+
+        // Chỉ chấp nhận phân công chính thức hoặc ngoại lệ đã duyệt.
+        if (assignment.Status != LecturerAssignmentStatuses.Assigned &&
+            assignment.Status != LecturerAssignmentStatuses.ApprovedException)
+        {
+            return false;
+        }
+
+        // Không cho tạo kế hoạch trong đợt nháp hoặc đã lưu trữ.
+        if (assignment.CampaignStatus == CampaignStatuses.Draft ||
+            assignment.CampaignStatus == CampaignStatuses.Archived)
+        {
+            return false;
+        }
+
+        // Sinh viên phải đang hoạt động.
+        if (!assignment.StudentActive)
+        {
+            return false;
+        }
+
+        // Sinh viên phải thuộc đúng chuyên ngành của đợt.
+        if (assignment.StudentMajorId != assignment.CampaignMajorId)
+        {
+            return false;
+        }
+
+        // Sinh viên phải có vai trò Student.
+        var isStudent = await HasRole(student, AppRoles.Student);
+
+        return isStudent;
     }
+
 
     public async Task<List<WorkProfile>> Profiles(string actor) => await (await VisibleAssignments(actor))
         .Select(a => new { a.CampaignId, StudentId = a.StudentUserId, CampaignName = a.Campaign!.Name, StudentName = a.Student!.FullName }).Distinct()
