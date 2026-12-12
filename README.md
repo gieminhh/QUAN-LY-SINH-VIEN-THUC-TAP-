@@ -418,3 +418,14 @@ Chạy migration `database/migrations/005_sprint4_tracking.sql` trước khi kh�
 ## Kiểm tra tương đồng PDF và Word
 
 Tệp đính kèm báo cáo có thể được gửi kiểm tra nguồn Internet qua Copyleaks sau khi người dùng đồng ý. Chưa cấu hình tài khoản API thì không gửi file. Xem [hướng dẫn tích hợp Copyleaks](docs/COPYLEAKS.md); chạy migration `006_plagiarism_copyleaks.sql` trước khi dùng bản mới.
+
+## Đóng góp (Contributors)
+
+Thành viên nhóm N10 đóng góp qua lịch sử commit và pull request của repository. Ngoài ra, hai trợ lý AI tham gia hỗ trợ phát triển:
+
+| Đóng góp | Phần việc |
+| --- | --- |
+| **Codex** (OpenAI) | Triển khai các hạng mục còn lại của backlog (#42–#76): báo cáo, chấm điểm, ghép cặp, thông báo và bàn giao. |
+| **Claude** (Anthropic) | Rà soát logic và vá lỗi: kiểm tra điều kiện khi ghép cặp, thống kê commit GitHub, nhắc hạn, tuần thiếu nhật ký, rubric một bản chính thức, điểm danh/lịch bảo vệ sửa được; thêm migration `008_logic_fixes.sql`. |
+
+Hai trợ lý AI không phải tài khoản GitHub nên không xuất hiện trong danh sách collaborator; phần ghi công nằm ở đây và ở dòng `Co-Authored-By` trong các commit liên quan.
