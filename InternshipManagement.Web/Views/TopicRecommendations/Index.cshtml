@@ -1,0 +1,18 @@
+@model InternshipManagement.Web.Controllers.TopicRecommendationPage
+@{ ViewData["Title"] = "Gợi ý đề tài phù hợp"; }
+<div class="page-container">
+    <div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><h4 class="text-primary">Gợi ý đề tài phù hợp</h4><a asp-controller="Profiles" asp-action="Index" class="btn btn-outline-primary">Cập nhật kỹ năng, lĩnh vực và GPA</a></div>
+    <div class="alert alert-info">Điểm tham khảo từ hồ sơ của chính bạn, không phải kết quả tuyển chọn và không tự ghép đề tài. GPA là dữ liệu tự khai, chưa xác thực.</div>
+    <p>Kỹ năng 50%, lĩnh vực 30%, GPA 20%. Tiêu chí thiếu dữ liệu không được tính; điểm được chuẩn hóa theo tổng trọng số có dữ liệu. Danh sách ưu tiên số tiêu chí có dữ liệu, sau đó điểm giảm dần, cuối cùng mã đề tài để giữ thứ tự ổn định.</p>
+    <p class="small text-muted">Đối chiếu nhãn phân tách bằng dấu phẩy/chấm phẩy, bỏ dấu và không phân biệt hoa thường; không suy luận ngữ nghĩa bằng AI. Chỉ hiển thị đề tài đã duyệt, công khai, cùng ngành, đang nhận đăng ký và còn chỉ tiêu.</p>
+    @if (Model.Rows.Count == 0) { <div class="alert alert-light border">Chưa có đề tài phù hợp phạm vi đang mở. Kiểm tra ngành học trong hồ sơ hoặc quay lại sau.</div> }
+    @foreach (var row in Model.Rows)
+    {
+        <div class="card card-body mb-3">
+            <div class="d-flex justify-content-between flex-wrap gap-2"><h5>@row.Title</h5><strong>@(row.Fit.Score.HasValue ? $"{row.Fit.Score:0.#}/100" : "Chưa đủ dữ liệu để chấm")</strong></div>
+            <p class="small text-muted">@row.Campaign — có dữ liệu cho @row.Fit.EvidenceCount/3 tiêu chí</p>
+            <ul>@foreach (var criterion in row.Fit.Criteria) { <li><strong>@criterion.Name:</strong> @(criterion.Score.HasValue ? $"{criterion.Score:0.#}/100. " : "")@criterion.Explanation</li> }</ul>
+            <a asp-controller="Topics" asp-action="Details" asp-route-id="@row.TopicId">Xem đề tài</a>
+        </div>
+    }
+</div>

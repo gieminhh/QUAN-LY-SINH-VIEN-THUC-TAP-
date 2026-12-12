@@ -33,6 +33,10 @@ public class TopicCreateEditViewModel
     [Display(Name = "Công nghệ sử dụng")]
     public string? Technologies { get; set; }
 
+    [Display(Name = "GPA tham khảo (thang 4, không bắt buộc)")]
+    [Range(typeof(decimal), "0", "4")]
+    public decimal? RecommendedGpa4 { get; set; }
+
     [Display(Name = "Yêu cầu")]
     public string? Requirements { get; set; }
 

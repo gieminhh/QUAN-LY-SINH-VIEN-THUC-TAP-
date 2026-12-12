@@ -138,6 +138,7 @@ public class ProfilesController : Controller
             user.MajorId = model.MajorId;
             user.Skills = model.Skills?.Trim();
             user.Interests = model.Interests?.Trim();
+            user.Gpa4 = model.Gpa.HasValue ? decimal.Round(model.Gpa.Value * 4 / model.GpaScale, 2) : null;
         }
 
         if (model.IsLecturer)
@@ -548,6 +549,8 @@ public class ProfilesController : Controller
             MajorId = user.MajorId,
             Skills = user.Skills,
             Interests = user.Interests,
+            Gpa = user.Gpa4,
+            GpaScale = 4,
             ExistingCvFileName = user.CvStoredFileName,
             LecturerSpecialty = user.LecturerSpecialty,
             IsStudent = roles.Contains(AppRoles.Student),

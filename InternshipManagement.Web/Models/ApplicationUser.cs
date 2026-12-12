@@ -36,6 +36,9 @@ public class ApplicationUser : IdentityUser
     [MaxLength(2000)]
     public string? Interests { get; set; }
 
+    [Range(typeof(decimal), "0", "4")]
+    public decimal? Gpa4 { get; set; }
+
     [MaxLength(255)]
     public string? CvStoredFileName { get; set; }
 

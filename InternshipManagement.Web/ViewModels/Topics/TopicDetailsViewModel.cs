@@ -20,6 +20,8 @@ public class TopicDetailsViewModel
 
     public string? Technologies { get; set; }
 
+    public decimal? RecommendedGpa4 { get; set; }
+
     public string? Requirements { get; set; }
 
     public string TopicType { get; set; } = string.Empty;
