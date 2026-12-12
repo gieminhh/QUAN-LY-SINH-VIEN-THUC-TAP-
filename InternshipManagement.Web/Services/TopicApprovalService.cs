@@ -229,7 +229,7 @@ public class TopicApprovalService : ITopicApprovalService
         // Write the decision and its history together, only if this submission is still current.
         await using var transaction = await _context.Database.BeginTransactionAsync();
         var affected = await _context.Topics
-            .Where(t => t.Id == topic.Id && t.Status == TopicStatuses.Pending && t.UpdatedAt == topic.UpdatedAt)
+            .Where(t => t.Id == topic.Id && t.Status == TopicStatuses.Pending && t.UpdatedAt == topic.UpdatedAt && t.Campaign!.Status == CampaignStatuses.Open)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(t => t.Status, status)
                 .SetProperty(t => t.ApprovedAt, approvedAt)

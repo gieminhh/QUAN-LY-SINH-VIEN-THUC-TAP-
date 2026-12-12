@@ -29,6 +29,7 @@ public class CampaignRulesController(ApplicationDbContext db, IUserScopeService 
     public async Task<IActionResult> SaveWindow(ulong campaignId, string stage, DateTime opensAt, DateTime closesAt)
     {
         if (!await scopes.CanManageCampaignAsync(Actor, campaignId)) return Forbid();
+        if (await db.Campaigns.AnyAsync(c=>c.Id==campaignId && (c.Status=="CLOSED"||c.Status=="ARCHIVED"))) return BadRequest("Đợt đã khóa.");
         if (!ModelState.IsValid) return BadRequest("Dữ liệu ngày, số hoặc điều kiện không hợp lệ.");
         var campaign = await db.Campaigns.FindAsync(campaignId); var other = await db.CampaignWindows.Where(x => x.CampaignId == campaignId && x.Stage != stage).ToListAsync();
         var order = Array.IndexOf(CampaignRulesService.Stages, stage);
@@ -40,6 +41,7 @@ public class CampaignRulesController(ApplicationDbContext db, IUserScopeService 
     public async Task<IActionResult> SavePolicy(ulong campaignId, decimal? minimumGpa4, decimal? minimumGpa10, uint? minimumCredits, string? prerequisiteNote)
     {
         if (!await scopes.CanManageCampaignAsync(Actor, campaignId)) return Forbid();
+        if (await db.Campaigns.AnyAsync(c=>c.Id==campaignId && (c.Status=="CLOSED"||c.Status=="ARCHIVED"))) return BadRequest("Đợt đã khóa.");
         if (!ModelState.IsValid) return BadRequest("Dữ liệu ngày, số hoặc điều kiện không hợp lệ.");
         if (minimumGpa4 is < 0 or > 4 || minimumGpa10 is < 0 or > 10 || minimumCredits > 500 || prerequisiteNote?.Length > 1000) { TempData["ErrorMessage"] = "Điều kiện không hợp lệ."; return RedirectToAction(nameof(Index), new { campaignId }); }
         var p = await db.CampaignEligibilityPolicies.FirstOrDefaultAsync(x => x.CampaignId == campaignId); if (p == null) { p = new() { CampaignId = campaignId }; db.CampaignEligibilityPolicies.Add(p); }
@@ -49,6 +51,7 @@ public class CampaignRulesController(ApplicationDbContext db, IUserScopeService 
     public async Task<IActionResult> SaveEvidence(ulong campaignId, ulong studentId, uint credits, bool prerequisitesMet, string sourceNote)
     {
         if (!await scopes.CanManageCampaignAsync(Actor, campaignId)) return Forbid();
+        if (await db.Campaigns.AnyAsync(c=>c.Id==campaignId && (c.Status=="CLOSED"||c.Status=="ARCHIVED"))) return BadRequest("Đợt đã khóa.");
         if (!ModelState.IsValid) return BadRequest("Dữ liệu ngày, số hoặc điều kiện không hợp lệ.");
         var c = await db.Campaigns.FindAsync(campaignId); var student = await db.StudentProfiles.FindAsync(studentId);
         if (c == null || student?.MajorId != c.MajorId || credits > 500 || string.IsNullOrWhiteSpace(sourceNote) || sourceNote.Length > 1000) return BadRequest("Minh chứng không hợp lệ.");
@@ -59,6 +62,7 @@ public class CampaignRulesController(ApplicationDbContext db, IUserScopeService 
     public async Task<IActionResult> GrantException(ulong campaignId, string userId, string stage, DateTime expiresAt, string reason)
     {
         if (!await scopes.CanManageCampaignAsync(Actor, campaignId)) return Forbid();
+        if (await db.Campaigns.AnyAsync(c=>c.Id==campaignId && (c.Status=="CLOSED"||c.Status=="ARCHIVED"))) return BadRequest("Đợt đã khóa.");
         if (!ModelState.IsValid) return BadRequest("Dữ liệu ngày, số hoặc điều kiện không hợp lệ.");
         var user = await db.Users.FindAsync(userId);
         var campaign = await db.Campaigns.FindAsync(campaignId);
@@ -67,5 +71,5 @@ public class CampaignRulesController(ApplicationDbContext db, IUserScopeService 
         if (user == null || !user.IsActive || !CampaignRulesService.Stages.Contains(stage) || expiresAt <= CampaignRulesService.Now || string.IsNullOrWhiteSpace(reason) || reason.Length > 1000) return BadRequest("Ngoại lệ cần người dùng, giai đoạn, lý do và thời hạn hợp lệ.");
         db.CampaignExceptions.Add(new() { CampaignId = campaignId, UserId = userId, Stage = stage, ExpiresAt = expiresAt, Reason = reason.Trim(), ApprovedBy = Actor }); await db.SaveChangesAsync(); return RedirectToAction(nameof(Index), new { campaignId });
     }
-    [HttpPost, ValidateAntiForgeryToken] public async Task<IActionResult> RevokeException(ulong id) { var e = await db.CampaignExceptions.FindAsync(id); if (e == null) return NotFound(); if (!await scopes.CanManageCampaignAsync(Actor, e.CampaignId)) return Forbid(); db.CampaignExceptions.Remove(e); await db.SaveChangesAsync(); return RedirectToAction(nameof(Index), new { campaignId = e.CampaignId }); }
+    [HttpPost, ValidateAntiForgeryToken] public async Task<IActionResult> RevokeException(ulong id) { var e = await db.CampaignExceptions.FindAsync(id); if (e == null) return NotFound(); if (!await scopes.CanManageCampaignAsync(Actor, e.CampaignId)) return Forbid(); if (await db.Campaigns.AnyAsync(c=>c.Id==e.CampaignId && (c.Status=="CLOSED"||c.Status=="ARCHIVED"))) return BadRequest("Đợt đã khóa."); db.CampaignExceptions.Remove(e); await db.SaveChangesAsync(); return RedirectToAction(nameof(Index), new { campaignId = e.CampaignId }); }
 }

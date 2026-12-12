@@ -1,0 +1,17 @@
+@model InternshipManagement.Web.ViewModels.MeetingForm
+@{ ViewData["Title"] = "Lịch hướng dẫn"; }
+<div class="page-container" style="max-width:850px"><h3>@ViewData["Title"]</h3>
+<form method="post" class="card-custom p-4">
+@Html.AntiForgeryToken()
+<input asp-for="Id" type="hidden"/><input asp-for="AssignmentId" type="hidden"/><input asp-for="ExpectedVersion" type="hidden"/>
+<div asp-validation-summary="All" class="text-danger"></div>
+<div class="mb-3"><label asp-for="Title" class="form-label">Tên buổi hướng dẫn</label><input asp-for="Title" type="text" class="form-control"/><span asp-validation-for="Title" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="StartsAt" class="form-label">Bắt đầu (giờ Việt Nam)</label><input asp-for="StartsAt" type="datetime-local" class="form-control"/><span asp-validation-for="StartsAt" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="EndsAt" class="form-label">Kết thúc (giờ Việt Nam)</label><input asp-for="EndsAt" type="datetime-local" class="form-control"/><span asp-validation-for="EndsAt" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Location" class="form-label">Địa điểm / Liên kết trực tuyến</label><input asp-for="Location" type="text" class="form-control"/><span asp-validation-for="Location" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Agenda" class="form-label">Nội dung dự kiến</label><textarea asp-for="Agenda" class="form-control" rows="3"></textarea><span asp-validation-for="Agenda" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Outcome" class="form-label">Kết quả / Góp ý</label><textarea asp-for="Outcome" class="form-control" rows="3"></textarea><span asp-validation-for="Outcome" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="NextActions" class="form-label">Công việc tiếp theo</label><textarea asp-for="NextActions" class="form-control" rows="3"></textarea><span asp-validation-for="NextActions" class="text-danger"></span></div>
+@if(User.IsInRole(AppRoles.Lecturer)) { <label class="d-block mb-3"><input asp-for="Confirm"/> Xác nhận buổi hướng dẫn đã diễn ra (khóa chỉnh sửa)</label> }
+<button class="btn btn-primary" type="submit">Lưu</button> <a asp-action="Details" asp-route-id="@Model.AssignmentId" class="btn btn-outline-secondary">Quay lại</a>
+</form></div>

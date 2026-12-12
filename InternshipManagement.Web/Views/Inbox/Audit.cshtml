@@ -1,0 +1,6 @@
+@model List<AuditEvent>
+@{ViewData["Title"]="Nhật ký thay đổi";}
+<div class="page-container"><h3>Nhật ký thay đổi</h3>
+<form method="get"><input name="actor" placeholder="ID tài khoản"/><input name="entity" placeholder="Loại dữ liệu"/><button class="btn btn-primary">Lọc</button></form>
+<div class="table-responsive"><table class="table"><thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Đối tượng</th><th>Thao tác</th><th>Trường</th></tr></thead>
+<tbody>@foreach(var e in Model){<tr><td>@e.CreatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td><td>@e.Actor</td><td>@e.Entity #@e.RecordKey</td><td>@e.Action</td><td>@e.Fields</td></tr>}</tbody></table></div></div>

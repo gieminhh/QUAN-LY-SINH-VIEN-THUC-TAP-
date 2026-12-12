@@ -17,7 +17,7 @@ public class StudentAssignmentService(ApplicationDbContext db, IUserScopeService
         if (windowError != null) return (false, windowError);
         try
         {
-            await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            await using var tx = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable) : null;
             var error = await ValidateAsync(campaignId, studentId, lecturerId, mentorId);
             if (error != null) return (false, error);
             var student = (await db.StudentProfiles.FindAsync(studentId))!;
@@ -43,7 +43,7 @@ public class StudentAssignmentService(ApplicationDbContext db, IUserScopeService
             });
             if (!pending) AddAssignment(actor, campaignId, studentId, lecturerId, mentorId, overQuota ? reason : null);
             await db.SaveChangesAsync();
-            await tx.CommitAsync();
+            if (tx != null) await tx.CommitAsync();
             return (true, pending ? "Đã gửi yêu cầu vượt quota để chờ duyệt; sinh viên chưa được tính là đã phân công." : "Đã phân công và lưu người phê duyệt.");
         }
         catch (Exception e) when (e.GetBaseException() is MySqlException { Number: 1213 or 1205 or 1062 })

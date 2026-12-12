@@ -1,0 +1,35 @@
+@using InternshipManagement.Web.Services
+@using System.Text.Json
+@model List<MatchingRun>
+@{
+ var c=(Campaign)ViewBag.Campaign;
+ var students=(Dictionary<ulong,string>)ViewBag.Students;
+ var faculty=(Dictionary<ulong,string>)ViewBag.Lecturers;
+ var capacity=(Dictionary<ulong,int>)ViewBag.Capacity;
+ ViewData["Title"]="So sánh ghép cặp";
+}
+<div class="page-container"><h3>Ghép giảng viên · @c.Name</h3>
+<p>SV chưa phân công · @string.Join(" · ",students.Select(s=>$"{s.Key} — {s.Value}"))</p>
+<p>GV và số chỗ còn lại · @string.Join(" · ",faculty.Select(l=>$"{l.Key} — {l.Value} ({capacity[l.Key]})"))</p>
+@if(c.Status=="OPEN"){
+<form asp-action="Run" asp-route-id="@c.Id" method="post" class="card-custom p-3 mb-3">
+<div class="row g-3">
+<label class="col-md-4">Nguyện vọng · mỗi dòng ID sinh viên rồi các ID giảng viên theo thứ tự mong muốn. Dòng trên chọn trước.
+<textarea name="preferences" rows="5" required class="form-control" placeholder="12 4 3"></textarea></label>
+<label class="col-md-4">Ưu tiên · ID giảng viên rồi toàn bộ ID sinh viên. Bỏ trống dùng thứ tự dòng nguyện vọng.
+<textarea name="priorities" rows="5" class="form-control" placeholder="4 12 16"></textarea></label>
+<label class="col-md-4">Cặp khóa · mỗi dòng ID sinh viên và một ID giảng viên trong nguyện vọng.
+<textarea name="locked" rows="5" class="form-control" placeholder="12 4"></textarea></label></div>
+<button class="btn btn-primary mt-2">Chạy và so sánh</button></form>}
+@foreach(var run in Model){
+ var result=JsonSerializer.Deserialize<MatchResult>(run.Output)!;
+ <div class="card-custom p-3 my-2"><strong>#@run.Id · @run.Algorithm · @run.CreatedAt.AddHours(7).ToString("dd/MM HH:mm")</strong>
+ <p>@result.Pairs.Count cặp · @result.FirstChoices nguyện vọng 1 · @result.Blocking.Count cặp bất ổn</p>
+ <p>@string.Join(" · ",result.Pairs.Select(p=>$"{p.Key} → {p.Value}"))</p>
+ <details><summary>Tham số và cặp bất ổn</summary><p>@string.Join(", ",result.Blocking)</p><pre style="white-space:pre-wrap">@run.Input</pre></details>
+ @if(c.Status=="OPEN"){
+ <form asp-action="Run" asp-route-id="@c.Id" method="post" class="d-inline"><button name="replay" value="@run.Id" class="btn btn-outline-primary">Chạy lại theo dữ liệu cũ</button></form>
+ @if(run.Published){<span>Đã phân công</span>}else if(c.Kind=="PROJECT" && result.Pairs.Count>0){
+ <form asp-action="Publish" asp-route-id="@c.Id" method="post" class="d-inline"><button name="runId" value="@run.Id" class="btn btn-primary">Áp dụng phân công</button></form>}}
+ </div>}
+</div>

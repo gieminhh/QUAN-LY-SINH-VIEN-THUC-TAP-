@@ -29,3 +29,6 @@ __pycache__/
 
 # Uploaded CVs and topic documents
 **/App_Data/
+
+# Private database exports and migration packages
+/database/exports/

@@ -135,21 +135,7 @@
                 </ul>
             </div>
 
-            <!-- Notification Bell -->
-            <div class="dropdown">
-                <a href="#" class="nav-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo">
-                    <i class="bi bi-bell-fill"></i>
-                </a>
-                <ul class="dropdown-menu dropdown-menu-end shadow" style="width: 280px;">
-                    <li><h6 class="dropdown-header d-flex justify-content-between align-items-center">
-                        <span>Thông báo hệ thống</span>
-                        <span class="badge bg-primary">Sprint 2</span>
-                    </h6></li>
-                    <li><a class="dropdown-item text-wrap" href="#">
-                        <small class="text-primary fw-bold">[Đồ án 36]</small> Quy trình đăng ký và xét duyệt đề tài trực tuyến đã hoạt động.
-                    </a></li>
-                </ul>
-            </div>
+            <a asp-controller="Inbox" asp-action="Index" class="nav-icon-btn" title="Thông báo"><i class="bi bi-bell-fill"></i></a>
 
             <!-- User Profile Area -->
             @if (SignInManager.IsSignedIn(User))
@@ -227,6 +213,9 @@
 
             <!-- Dynamic Role-Based Menu Items -->
             <ul class="sidebar-menu">
+                <li class="menu-item"><a asp-controller="Outcomes" asp-action="Index" class="menu-link"><span class="menu-link-content"><i class="bi bi-bar-chart menu-icon"></i><span class="menu-label">Tiến độ và kết quả</span></span></a></li>
+                <li class="menu-item"><a asp-controller="Inbox" asp-action="Index" class="menu-link"><span class="menu-link-content"><i class="bi bi-bell menu-icon"></i><span class="menu-label">Thông báo và GitHub</span></span></a></li>
+                <li class="menu-item"><a asp-controller="InternshipTracking" asp-action="Index" class="menu-link"><span class="menu-link-content"><i class="bi bi-calendar-check menu-icon"></i><span class="menu-label">Theo dõi thực tập</span></span></a></li>
                 <!-- 1. Trang chủ / Dashboard -->
                 <li class="menu-item">
                     <a asp-controller="Home" asp-action="Index" class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")">
@@ -240,6 +229,22 @@
                 <!-- Sinh viên: Hồ sơ cá nhân (US-07) & Đề tài được phê duyệt -->
                 @if (isStudent)
                 {
+                    <li class="menu-item">
+                        <a asp-controller="WorkTasks" asp-action="Index" class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "WorkTasks" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-list-check menu-icon text-primary"></i>
+                                <span class="menu-label fw-semibold">Nhiệm vụ & Tiến độ (US-07)</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a asp-controller="ProgressReports" asp-action="Index" class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ProgressReports" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-journal-text menu-icon text-info"></i>
+                                <span class="menu-label fw-semibold">Báo cáo & Nhật ký (US-08)</span>
+                            </span>
+                        </a>
+                    </li>
                     <li class="menu-item">
                         <a asp-controller="StudentProfile" asp-action="Index" class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StudentProfile" ? "active" : "")">
                             <span class="menu-link-content">
@@ -261,6 +266,22 @@
                 <!-- Giảng viên: Hồ sơ giảng viên (US-08) & Quản lý đề tài (US-10) -->
                 @if (isLecturer)
                 {
+                    <li class="menu-item">
+                        <a asp-controller="WorkTasks" asp-action="Index" class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "WorkTasks" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-speedometer2 menu-icon text-info"></i>
+                                <span class="menu-label fw-semibold">Tiến độ sinh viên (US-14)</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a asp-controller="ProgressReports" asp-action="Index" class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ProgressReports" ? "active" : "")">
+                            <span class="menu-link-content">
+                                <i class="bi bi-journal-check menu-icon text-warning"></i>
+                                <span class="menu-label fw-semibold">Duyệt báo cáo tiến độ (US-09)</span>
+                            </span>
+                        </a>
+                    </li>
                     <li class="menu-item">
                         <a asp-controller="LecturerProfile" asp-action="Index" class="menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "LecturerProfile" ? "active" : "")">
                             <span class="menu-link-content">
@@ -390,6 +411,8 @@
                 }
                 @if (isManager)
                 {
+                    <li class="menu-item"><a asp-controller="WorkTasks" asp-action="Index" class="menu-link"><span class="menu-link-content"><i class="bi bi-speedometer2 menu-icon text-success"></i><span class="menu-label fw-semibold">Theo dõi tiến độ ĐA/TT (US-14)</span></span></a></li>
+                    <li class="menu-item"><a asp-controller="ProgressReports" asp-action="Index" class="menu-link"><span class="menu-link-content"><i class="bi bi-journal-text menu-icon text-info"></i><span class="menu-label fw-semibold">Xem báo cáo sinh viên (US-08)</span></span></a></li>
                     <li class="menu-item"><a asp-controller="Profiles" asp-action="Manage" class="menu-link"><span class="menu-link-content"><i class="bi bi-person-workspace menu-icon"></i><span class="menu-label">Hồ sơ & duyệt vượt chỉ tiêu</span></span></a></li>
                 }
                 @if (isStudent || isLecturer)
@@ -421,6 +444,14 @@
                     </div>
                 }
 
+                @if (TempData["WarningMessage"] != null)
+                {
+                    <div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["WarningMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
                 <!-- Error Alert -->
                 @if (TempData["ErrorMessage"] != null)
                 {
@@ -430,7 +461,7 @@
                     </div>
                 }
 
-                <div class="d-flex flex-wrap gap-2 mb-3">@if(User.Identity?.IsAuthenticated==true){<a class="btn btn-sm btn-outline-secondary" href="/Account/ChangePassword">Đổi mật khẩu</a>}@if(isAdmin || isManager) {@if(isAdmin){<a class="btn btn-sm btn-outline-primary" href="/Catalog">Danh mục học vụ</a>}<a class="btn btn-sm btn-outline-primary" href="/CampaignRules">Lịch & điều kiện đợt</a><a class="btn btn-sm btn-outline-primary" href="/Companies">Doanh nghiệp</a><a class="btn btn-sm btn-outline-primary" href="/Assignments">Phân công</a>}@if(isAdmin){<a class="btn btn-sm btn-outline-primary" href="/Users/ImportExcel">Nhập Excel</a>}@if(userRoles.Contains(AppRoles.Company)){<a class="btn btn-sm btn-outline-primary" href="/Companies/Register">Hồ sơ doanh nghiệp</a><a class="btn btn-sm btn-outline-primary" href="/Companies/Students">Sinh viên được giao</a>}</div>
+                <div class="d-flex flex-wrap gap-2 mb-3 d-print-none">@if(User.Identity?.IsAuthenticated==true){<a class="btn btn-sm btn-outline-secondary" href="/Account/ChangePassword">Đổi mật khẩu</a><a class="btn btn-sm btn-outline-success" href="/WorkTasks"><i class="bi bi-list-check me-1"></i>Nhiệm vụ & Tiến độ</a><a class="btn btn-sm btn-outline-info" href="/ProgressReports"><i class="bi bi-journal-text me-1"></i>Báo cáo & Nhật ký</a>}@if(isAdmin || isManager) {@if(isAdmin){<a class="btn btn-sm btn-outline-primary" href="/Catalog">Danh mục học vụ</a>}<a class="btn btn-sm btn-outline-primary" href="/CampaignRules">Lịch & điều kiện đợt</a><a class="btn btn-sm btn-outline-primary" href="/Companies">Doanh nghiệp</a><a class="btn btn-sm btn-outline-primary" href="/Assignments">Phân công</a>}@if(isAdmin){<a class="btn btn-sm btn-outline-primary" href="/Users/ImportExcel">Nhập Excel</a>}@if(userRoles.Contains(AppRoles.Company)){<a class="btn btn-sm btn-outline-primary" href="/Companies/Register">Hồ sơ doanh nghiệp</a><a class="btn btn-sm btn-outline-primary" href="/Companies/Students">Sinh viên được giao</a>}</div>
                 @RenderBody()
             </div>
         </main>

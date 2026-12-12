@@ -1,0 +1,20 @@
+@model RecordView
+@{var a=Model.Assignment;var open=a.Campaign!.Status==CampaignStatuses.Open;}
+<section class="card-custom p-3"><h5>Điểm danh và đơn vị thực tập</h5>
+@if(open && (Model.Teacher || Model.Mentor) && a.CompanyMentorId!=null){
+<form asp-action="Attend" asp-route-id="@a.Id" method="post">
+<input type="date" name="day" required/><select name="present"><option value="true">Có mặt</option><option value="false">Vắng</option></select>
+<input name="note" placeholder="Ghi chú"/><button class="btn btn-primary">Điểm danh</button></form>}
+@foreach(var day in Model.Days){<p>@day.Day.ToString("dd/MM/yyyy") · @(day.Present?"Có mặt":"Vắng") · @day.Note</p>}
+@if(Model.Manager && open){
+<form asp-action="Transfer" asp-route-id="@a.Id" method="post">
+<select name="mentorId"><option value="">Rút khỏi đơn vị</option>@foreach(var m in Model.Mentors){<option value="@m.Id">@m.Name · DN #@m.CompanyId</option>}</select>
+<input name="reason" required placeholder="Lý do rút / chuyển"/><button class="btn btn-outline-danger">Ghi nhận thay đổi</button></form>}
+@foreach(var x in Model.Changes){<p>@x.CreatedAt.AddHours(7).ToString("dd/MM/yyyy") · @(x.PreviousMentor?.ToString()??"—") → @(x.NewMentor?.ToString()??"Rút") · @x.Reason</p>}
+@if(Model.Review is {} r){<p>@r.Rating/5 · @r.Employment · @r.Comment</p>}
+else if(open && Model.Owner && a.CompanyMentorId!=null){
+<form asp-action="Review" asp-route-id="@a.Id" method="post">
+<label>Đánh giá đơn vị <input type="number" min="1" max="5" name="rating" required/> / 5</label>
+<select name="employment"><option value="NONE">Chưa có việc</option><option value="OFFER">Nhận đề nghị</option><option value="HIRED">Đã có việc</option></select>
+<textarea name="comment" placeholder="Nhận xét" required></textarea><button class="btn btn-primary">Gửi đánh giá</button></form>}
+</section>

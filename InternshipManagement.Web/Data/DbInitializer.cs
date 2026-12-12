@@ -6,7 +6,7 @@ namespace InternshipManagement.Web.Data;
 
 public static class DbInitializer
 {
-    public static async Task SeedAsync(IServiceProvider serviceProvider)
+    public static async Task SeedAsync(IServiceProvider serviceProvider, bool seedDemoData)
     {
         using var scope = serviceProvider.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -140,6 +140,9 @@ public static class DbInitializer
                 }
             }
         }
+
+        if (!seedDemoData)
+            return;
 
         // 6. Seed Student Account
         var studentUser = await userManager.FindByNameAsync("student");
@@ -400,6 +403,26 @@ public static class DbInitializer
                     });
                     await context.SaveChangesAsync();
                 }
+            }
+        }
+
+        // 15. Seed sample StudentAssignment if missing
+        if (openCampaign != null && !await context.StudentAssignments.AnyAsync())
+        {
+            var student = await context.StudentProfiles.FirstOrDefaultAsync();
+            var lecturer = await context.LecturerProfiles.FirstOrDefaultAsync(l => l.LecturerCode == "GV_DEMO_PRJ36")
+                           ?? await context.LecturerProfiles.FirstOrDefaultAsync();
+            if (student != null && lecturer != null && adminUser != null)
+            {
+                context.StudentAssignments.Add(new StudentAssignment
+                {
+                    CampaignId = openCampaign.Id,
+                    StudentProfileId = student.Id,
+                    LecturerProfileId = lecturer.Id,
+                    AssignedBy = adminUser.Id,
+                    AssignedAt = DateTime.UtcNow
+                });
+                await context.SaveChangesAsync();
             }
         }
     }

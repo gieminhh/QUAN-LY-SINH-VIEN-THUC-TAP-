@@ -81,6 +81,11 @@ builder.Services.AddScoped<ILecturerProfileService, LecturerProfileService>();
 builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<ITopicApprovalService, TopicApprovalService>();
 
+// Register Domain Services (Sprint 3)
+builder.Services.AddScoped<IWorkTaskService, WorkTaskService>();
+builder.Services.AddScoped<InternshipTrackingService>();
+builder.Services.AddScoped<IProgressReportService, ProgressReportService>();
+
 // Add Authorization Policies
 builder.Services.AddAuthorization(options =>
 {
@@ -93,6 +98,17 @@ builder.Services.AddAuthorization(options =>
         policy.RequireRole(AppRoles.Student));
 });
 
+builder.Services.Configure<CopyleaksOptions>(builder.Configuration.GetSection("Copyleaks"));
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddGitHubLink(builder.Configuration);
+builder.Services.AddHostedService<NotificationWorker>();
+builder.Services.AddHttpClient<ICopyleaksClient, CopyleaksClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(60);
+    client.MaxResponseContentBufferSize = 2 * 1024 * 1024;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<PlagiarismService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -100,7 +116,7 @@ var app = builder.Build();
 // Seed initial roles, data, and default accounts
 try
 {
-    await DbInitializer.SeedAsync(app.Services);
+    await DbInitializer.SeedAsync(app.Services, app.Configuration.GetValue("Database:SeedDemoData", true));
 }
 catch (Exception ex)
 {

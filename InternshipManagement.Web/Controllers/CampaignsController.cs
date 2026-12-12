@@ -393,6 +393,7 @@ public class CampaignsController : Controller
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        if (campaign.Status == CampaignStatuses.Archived) return BadRequest("Đợt đã lưu trữ.");
         campaign.Status = newStatus;
         campaign.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();

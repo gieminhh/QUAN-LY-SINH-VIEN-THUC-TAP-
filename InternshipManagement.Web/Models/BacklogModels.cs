@@ -79,4 +79,24 @@ public class StudentAssignment
     [MaxLength(1000)] public string? QuotaOverrideReason { get; set; }
     [Required, MaxLength(255)] public string AssignedBy { get; set; } = "";
     public DateTime AssignedAt { get; set; } = DateTime.UtcNow;
+
+    // Navigation properties
+    [ForeignKey(nameof(CampaignId))]
+    public virtual Campaign? Campaign { get; set; }
+
+    [ForeignKey(nameof(StudentProfileId))]
+    public virtual StudentProfile? StudentProfile { get; set; }
+
+    [ForeignKey(nameof(LecturerProfileId))]
+    public virtual LecturerProfile? LecturerProfile { get; set; }
+
+    [ForeignKey(nameof(CompanyMentorId))]
+    public virtual CompanyMentor? CompanyMentor { get; set; }
+
+    [ForeignKey(nameof(AssignedBy))]
+    public virtual ApplicationUser? AssignedByUser { get; set; }
+
+    public virtual ICollection<WorkMilestone> Milestones { get; set; } = new List<WorkMilestone>();
+    public virtual ICollection<WorkTask> Tasks { get; set; } = new List<WorkTask>();
+    public virtual ICollection<ProgressReport> ProgressReports { get; set; } = new List<ProgressReport>();
 }

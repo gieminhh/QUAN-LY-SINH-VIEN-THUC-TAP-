@@ -146,6 +146,7 @@ public class LecturerProfileService : ILecturerProfileService
 
         var campaign = await _context.Campaigns.FindAsync(campaignId);
         if (campaign == null) return (false, "Không tìm thấy đợt thực tập / đồ án.");
+        if (campaign.Status is CampaignStatuses.Closed or CampaignStatuses.Archived) return (false, "Đợt đã khóa.");
 
         var campaignMajor=await _context.Majors.FindAsync(campaign.MajorId);
         if(campaignMajor==null||campaignMajor.FacultyId!=lecturer.FacultyId)return (false,"Giảng viên không thuộc khoa của đợt.");

@@ -1,21 +1,21 @@
+> **Bản CNPM · #42–#76** — [Cài đặt, kiểm thử và bàn giao](docs/OUTCOMES.md). Bản local dùng migration 001–007 và có thêm các mục **Tiến độ và kết quả**, **Thông báo và GitHub**. Các mục Sprint 1–4 bên dưới mô tả từng giai đoạn trước đó.
+
 <div align="center">
   <img src="assets/logo_dhv.png" alt="Logo Trường Đại học Vinh" width="100">
   <h1>Hệ thống quản lý thực tập và đồ án sinh viên</h1>
   <p><strong>Trường Đại học Vinh · Nhóm N10 · Đề tài 36</strong></p>
-  <p>Đồ án học phần Công nghệ phần mềm — Bản local đối chiếu backlog Sprint 1–2</p>
+  <p>Đồ án học phần Công nghệ phần mềm — Hoàn thành Sprint 1, Sprint 2 và Sprint 3</p>
   <p>ASP.NET Core MVC · .NET 10 · Entity Framework Core · MySQL 8 · Bootstrap 5</p>
 </div>
 
-> **Cập nhật local theo backlog:** bổ sung mật khẩu, phân quyền hồ sơ/CV, Excel, danh mục học vụ, doanh nghiệp, lịch/điều kiện và kiểm soát quota. Xem [hướng dẫn và đối chiếu issue](docs/BACKLOG_LOCAL.md) và [ERD](docs/ERD.md). Cần chạy các script `database/migrations/*.sql` theo thứ tự `000` → `003` sau bản SQL nền trước khi chạy bản này. Cấu hình lịch đợt trước khi tạo/sửa/gửi đề tài.
-
-> **Tích hợp đóng góp nhóm:** giữ lịch sử PR #77–#80, bổ sung màn hình danh mục khoa/ngành/năm học/học kỳ, nhập Excel theo mẫu của nhóm, hồ sơ nhanh và duyệt ngoại lệ chỉ tiêu. Các màn hình trùng nghiệp vụ dùng chung dữ liệu/dịch vụ. Xem [phạm vi tích hợp, nâng cấp và kiểm thử](docs/TEAM_INTEGRATION.md).
+> **Trạng thái Sprint 3:** Đã hoàn thành 4 User Stories trọng tâm (`US-07`, `US-08`, `US-09`, `US-14`) về Quản lý tiến độ công việc, Báo cáo thực tập / đồ án và Tỷ lệ hoàn thành nhiệm vụ. Tích hợp 6 bảng mới (`work_milestones`, `work_tasks`, `task_status_history`, `progress_reports`, `report_attachments`, `report_reviews`) và 1 View (`v_s3_assignment_progress`), nâng tổng quy mô cơ sở dữ liệu lên **35 bảng và 1 view**. Bộ 20 kịch bản chấp thuận đã được cập nhật sau rà soát và cần chạy lại trên CSDL kiểm thử riêng.
 
 ---
 
 <a id="gioi-thieu"></a>
 ## 1. Giới thiệu đề tài
 
-Thực tập và đồ án là những hoạt động quan trọng trong quá trình đào tạo sinh viên, có sự phối hợp giữa phòng đào tạo, khoa/ngành, giảng viên, sinh viên và doanh nghiệp. Việc tổ chức các đợt, quản lý tài khoản, quản lý hồ sơ chuyên môn và xét duyệt đề tài trực tuyến là nền tảng cốt lõi để theo dõi quá trình thực hiện một cách thống nhất, minh bạch.
+Thực tập và đồ án là những hoạt động quan trọng trong quá trình đào tạo sinh viên, có sự phối hợp giữa phòng đào tạo, khoa/ngành, giảng viên, sinh viên và doanh nghiệp. Việc tổ chức các đợt, quản lý tài khoản, quản lý hồ sơ chuyên môn, xét duyệt đề tài trực tuyến và theo dõi tiến độ, nộp báo cáo định kỳ là nền tảng cốt lõi để theo dõi quá trình thực hiện một cách thống nhất, minh bạch.
 
 **Hệ thống quản lý thực tập và đồ án sinh viên** được nhóm N10 xây dựng trong khuôn khổ đề tài 36, học phần Công nghệ phần mềm. Hệ thống được triển khai trên nền tảng ASP.NET Core 10 MVC, kết nối cơ sở dữ liệu MySQL 8 (`ql_thuctap_doan`), kế thừa nhận diện cổng USMART Trường Đại học Vinh.
 
@@ -25,161 +25,268 @@ Thực tập và đồ án là những hoạt động quan trọng trong quá tr
 
 - [1. Giới thiệu đề tài](#gioi-thieu)
 - [2. Tổng quan các Sprint đã hoàn thành](#tong-quan-sprint)
+  - [Sprint 1: Nền tảng xác thực, phân quyền & Quản lý đợt](#sprint-1)
+  - [Sprint 2: Quản lý hồ sơ & Quy trình đăng ký, xét duyệt đề tài](#sprint-2)
+  - [Sprint 3: Quản lý tiến độ, Giao việc & Báo cáo thực tập / đồ án](#sprint-3)
 - [3. Chức năng chi tiết Sprint 2](#chuc-nang-sprint-2)
-  - [US-07: Quản lý hồ sơ sinh viên](#us-07)
-  - [US-08: Quản lý hồ sơ giảng viên & Hạn mức theo đợt](#us-08)
-  - [US-10: Giảng viên đăng ký đề tài](#us-10)
-  - [US-11: Cán bộ khoa xét duyệt đề tài](#us-11)
-- [4. Cơ sở dữ liệu MySQL (29 bảng sau tích hợp)](#co-so-du-lieu)
-- [5. Kiến trúc bảo mật & Lưu trữ tài liệu](#bao-mat)
-- [6. Cài đặt và chạy dự án](#cai-dat)
-- [7. Danh sách tài khoản thử nghiệm](#tai-khoan)
-- [8. Kết quả kiểm thử Sprint 2](#kiem-thu)
-- [9. Kịch bản trình diễn trước giảng viên](#demo)
-- [10. Hướng phát triển Sprint 3](#phat-trien)
+- [4. Chức năng chi tiết Sprint 3](#chuc-nang-sprint-3)
+  - [US-07: Sinh viên cập nhật trạng thái nhiệm vụ](#us-07-s3)
+  - [US-08: Sinh viên nộp báo cáo tiến độ và nhật ký thực tập](#us-08-s3)
+  - [US-09: Giảng viên nhận xét, duyệt hoặc yêu cầu chỉnh sửa báo cáo](#us-09-s3)
+  - [US-14: Tính toán và hiển thị tỷ lệ hoàn thành](#us-14-s3)
+- [5. Cơ sở dữ liệu MySQL (35 bảng & 1 view)](#co-so-du-lieu)
+- [6. Kiến trúc bảo mật, Ràng buộc kiểm tra & Lưu trữ tài liệu](#bao-mat)
+- [7. Cài đặt và chạy dự án](#cai-dat)
+- [8. Danh sách tài khoản thử nghiệm](#tai-khoan)
+- [9. Kịch bản kiểm thử chấp thuận Sprint 3](#kiem-thu-sprint3)
+- [10. Kịch bản trình diễn trước giảng viên (Sprint 3)](#demo-sprint3)
+- [11. Kế hoạch phát triển Sprint 4](#phat-trien)
 
 ---
 
 <a id="tong-quan-sprint"></a>
 ## 2. Tổng quan các Sprint đã hoàn thành
 
+<a id="sprint-1"></a>
 ### Sprint 1: Nền tảng xác thực, phân quyền & Quản lý đợt
 - **US-01: Đăng nhập & Đăng xuất:** Xác thực Identity, bảo mật cookie `.VinhUni.Internship.Auth`, tự động điều hướng theo vai trò, chống brute-force (khóa 15 phút sau 5 lần nhập sai).
 - **US-02: Quản lý tài khoản (Admin):** CRUD người dùng, phân trang, tìm kiếm, lọc theo vai trò, toggle khóa/mở khóa, bảo vệ Admin cuối cùng.
 - **US-03: Phân quyền theo phạm vi (Scope-based Authorization):** Tích hợp bảng `user_role_scopes` với 4 cấp độ: `GLOBAL` (Toàn trường), `FACULTY` (Khoa), `MAJOR` (Ngành), `CAMPAIGN` (Đợt cụ thể).
 - **US-05: Quản lý đợt thực tập / đồ án:** Khởi tạo và quản lý đợt, kiểm tra trùng mã, kiểm tra ngày kết thúc sau ngày bắt đầu, chuyển đổi trạng thái: `DRAFT` $\rightarrow$ `OPEN` $\rightarrow$ `CLOSED` $\rightarrow$ `ARCHIVED`.
 
+<a id="sprint-2"></a>
 ### Sprint 2: Quản lý hồ sơ & Quy trình đăng ký, xét duyệt đề tài
-- **US-07: Quản lý hồ sơ sinh viên:** Xem thông tin học vụ, điểm GPA tích lũy, cập nhật kỹ năng chuyên môn, hướng quan tâm, tải lên và quản lý CV cá nhân an toàn.
-- **US-08: Quản lý hồ sơ giảng viên:** Xem và cập nhật học hàm, học vị, bộ môn, chuyên môn, hướng nghiên cứu; Cán bộ quản lý phân bổ hạn mức hướng dẫn sinh viên theo đợt.
-- **US-10: Giảng viên đăng ký đề tài:** Quản lý đề tài của tôi, tạo đề tài (bản nháp hoặc gửi duyệt ngay), chỉnh sửa đề tài nháp/yêu cầu sửa, đính kèm đề cương chi tiết, theo dõi phản hồi.
+- **US-07 (S2): Quản lý hồ sơ sinh viên:** Xem thông tin học vụ, điểm GPA tích lũy thang 4 và 10, cập nhật kỹ năng chuyên môn, hướng quan tâm, tải lên và quản lý CV cá nhân an toàn.
+- **US-08 (S2): Quản lý hồ sơ giảng viên:** Xem và cập nhật học hàm, học vị, bộ môn, chuyên môn, hướng nghiên cứu; Cán bộ quản lý phân bổ hạn mức hướng dẫn sinh viên theo đợt (`lecturer_campaign_quotas`).
+- **US-10: Giảng viên đăng ký đề tài:** Quản lý đề tài của tôi, tạo đề tài (bản nháp `DRAFT` hoặc gửi duyệt `PENDING`), chỉnh sửa đề tài nháp/yêu cầu sửa, đính kèm đề cương chi tiết, theo dõi phản hồi.
 - **US-11: Cán bộ khoa xét duyệt đề tài:** Lọc danh sách đề tài chờ duyệt theo phạm vi khoa/ngành được cấp, xem chi tiết đề tài, phê duyệt (`APPROVE`), yêu cầu chỉnh sửa (`REQUEST_REVISION` bắt buộc nhận xét), từ chối (`REJECT`), sinh viên xem danh mục đề tài đã duyệt.
+
+<a id="sprint-3"></a>
+### Sprint 3: Quản lý tiến độ, Giao việc & Báo cáo thực tập / đồ án
+- **US-07: Sinh viên cập nhật trạng thái nhiệm vụ:** Xem danh sách mốc công việc (milestones) và nhiệm vụ (tasks) gắn với phân công (`student_assignments`). Sinh viên cập nhật trạng thái từ `TODO` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `PENDING_REVIEW`. Lưu vết lịch sử `task_status_history`. Giảng viên xét duyệt hoàn thành `COMPLETED` hoặc yêu cầu làm lại. Tự động đồng bộ `completed_at` (NOT NULL khi hoàn thành, xóa NULL khi hoàn tác).
+- **US-08: Sinh viên nộp báo cáo tiến độ và nhật ký thực tập:** Nộp báo cáo định kỳ theo đợt (`PROJECT_PROGRESS`, `INTERNSHIP_DIARY`), tóm tắt công việc đã làm, kết quả đạt được, khó khăn và kế hoạch tiếp theo. Đính kèm tài liệu minh chứng (`report_attachments`: `.pdf`, `.docx` an toàn). Chỉnh sửa báo cáo khi ở trạng thái `SUBMITTED` hoặc sau khi có yêu cầu `REVISION_REQUESTED`.
+- **US-09: Giảng viên nhận xét, duyệt hoặc yêu cầu chỉnh sửa:** Giảng viên hướng dẫn xem danh sách báo cáo của sinh viên, xem tệp đính kèm an toàn. Gửi nhận xét trao đổi (`COMMENT`), duyệt nghiệm thu (`APPROVE` $\rightarrow$ `APPROVED`), hoặc yêu cầu chỉnh sửa (`REQUEST_REVISION` $\rightarrow$ `REVISION_REQUESTED`, bắt buộc có nhận xét). Báo cáo đã `APPROVED` bị khóa quyền chỉnh sửa.
+- **US-14: Tính toán và hiển thị tỷ lệ hoàn thành:** Tích hợp view `v_s3_assignment_progress` tính toán tỷ lệ % hoàn thành nhiệm vụ thời gian thực theo công thức:
+  $$\text{progress\_percent} = \text{ROUND}\left(100.0 \times \frac{\text{completed\_tasks}}{\text{total\_tasks}}, 2\right)$$
+  Hiển thị trực quan thanh tiến độ (Progress Bar), tổng số nhiệm vụ, số nhiệm vụ hoàn thành và đang xử lý trên giao diện sinh viên, giảng viên và cán bộ quản lý.
 
 ---
 
 <a id="chuc-nang-sprint-2"></a>
 ## 3. Chức năng chi tiết Sprint 2
 
-<a id="us-07"></a>
-### US-07 — Quản lý hồ sơ sinh viên
-- **Xem hồ sơ cá nhân:** Hiển thị đầy đủ Mã sinh viên, Họ tên, Email, Lớp sinh hoạt, Ngành, Khoa, Điểm GPA thang 4 và thang 10 theo học kỳ, Kỹ năng và Lĩnh vực quan tâm.
-- **Cập nhật thông tin được phép:** Sinh viên chỉ được chỉnh sửa Kỹ năng chuyên môn, Hướng nghiên cứu quan tâm và Tệp tin CV.
-- **Bảo vệ toàn vẹn dữ liệu học vụ:** Mã sinh viên, Lớp, Ngành và GPA chính thức không thể bị chỉnh sửa hay can thiệp qua HTTP request tampering.
-- **Tải lên và tải xuống CV:** Hỗ trợ định dạng `.pdf`, `.doc`, `.docx` dung lượng tối đa 10MB. File được lưu trữ an toàn và chỉ có sinh viên sở hữu hoặc cán bộ/giảng viên có thẩm quyền mới được phép tải về.
+- **Quản lý hồ sơ sinh viên:** Hiển thị đầy đủ Mã sinh viên, Họ tên, Email, Lớp sinh hoạt, Ngành, Khoa, Điểm GPA thang 4 và thang 10 theo học kỳ, Kỹ năng và Lĩnh vực quan tâm. Tải lên và tải xuống CV định dạng `.pdf`, `.doc`, `.docx` tối đa 10MB.
+- **Quản lý hồ sơ giảng viên & Hạn mức theo đợt:** Hiển thị và cập nhật Học vị, Học hàm, Bộ môn, Chuyên môn và Hướng nghiên cứu. Cán bộ khoa/đào tạo thiết lập số sinh viên tối đa (`max_students`) mà mỗi giảng viên được hướng dẫn trong từng đợt cụ thể.
+- **Giảng viên đăng ký đề tài:** Nhập thông tin đề tài, mục tiêu, yêu cầu, lưu `DRAFT` hoặc gửi `PENDING`, đính kèm đề cương chi tiết. Kiểm tra duy nhất mã đề tài trong cùng một đợt.
+- **Cán bộ khoa xét duyệt đề tài:** Lọc đề tài theo phạm vi quản lý (`user_role_scopes`). Ba hành động: Phê duyệt (`APPROVE`), Yêu cầu chỉnh sửa (`REQUEST_REVISION`), Từ chối (`REJECT`). Lưu nhật ký lịch sử xét duyệt (`topic_approval_history`). Sinh viên chỉ xem được các đề tài đã `APPROVED`.
 
-<a id="us-08"></a>
-### US-08 — Quản lý hồ sơ giảng viên & Hạn mức theo đợt
-- **Hồ sơ chuyên môn giảng viên:** Hiển thị Mã giảng viên, Họ tên, Email, Khoa trực thuộc, Bộ môn, Học vị (ThS, TS...), Học hàm (PGS, GS...), Lĩnh vực chuyên môn và Hướng nghiên cứu.
-- **Chỉnh sửa hồ sơ:** Giảng viên được phép cập nhật Học vị, Học hàm, Bộ môn, Chuyên môn và Hướng nghiên cứu.
-- **Bảo vệ trường quản trị:** Mã giảng viên và Khoa trực thuộc do Admin quản lý; Giảng viên không thể tự ý tăng hạn mức hướng dẫn.
-- **Phân bổ hạn mức theo từng đợt (`lecturer_campaign_quotas`):** Cán bộ khoa/đào tạo có thẩm quyền thiết lập số sinh viên tối đa (`max_students`) mà mỗi giảng viên được hướng dẫn trong từng đợt cụ thể.
+---
 
-<a id="us-10"></a>
-### US-10 — Giảng viên đăng ký đề tài
-- **Quản lý đề tài cá nhân:** Giảng viên theo dõi danh sách tất cả đề tài do mình đăng ký theo từng đợt, lọc theo trạng thái đề tài và tìm kiếm nhanh.
-- **Khởi tạo đề tài:** Nhập Mã đề tài, Tên đề tài, Mục tiêu, Yêu cầu kiến thức, Công nghệ sử dụng, Lĩnh vực nghiên cứu, Số lượng sinh viên tối đa ($\ge 1$), đính kèm tệp đề cương chi tiết.
-- **Tùy chọn lưu nháp hoặc gửi duyệt ngay:** Hỗ trợ lưu `DRAFT` để bổ sung sau hoặc gửi `PENDING` đến cán bộ khoa.
-- **Chỉnh sửa an toàn:** Chỉ cho phép sửa đề tài ở trạng thái `DRAFT` hoặc `REVISION_REQUIRED`. Đề tài đã được phê duyệt (`APPROVED`) không thể tùy tiện sửa đổi trực tiếp.
-- **Kiểm tra trùng mã đề tài:** Kiểm tra ràng buộc duy nhất `(campaign_id, code)` trong cùng một đợt.
+<a id="chuc-nang-sprint-3"></a>
+## 4. Chức năng chi tiết Sprint 3
 
-<a id="us-11"></a>
-### US-11 — Cán bộ khoa xét duyệt đề tài
-- **Lọc đề tài theo phạm vi quản lý:** Cán bộ chỉ xét duyệt các đề tài thuộc đợt/ngành/khoa mà mình được cấp quyền trong `user_role_scopes`. Cán bộ Khoa Kinh tế không thể xem hoặc duyệt đề tài của Khoa Công nghệ Thông tin.
-- **Màn hình xét duyệt chi tiết:** Hiển thị toàn bộ thông tin đề tài, giảng viên đề xuất, tệp đề cương đính kèm và toàn bộ dòng thời gian lịch sử xét duyệt trước đó.
-- **Ba hành động xét duyệt nghiệp vụ:**
-  1. **Phê duyệt (`APPROVE`):** Đề tài chuyển sang `APPROVED`, ghi nhận thời gian `approved_at = NOW()`, sinh viên bắt đầu nhìn thấy đề tài.
-  2. **Yêu cầu chỉnh sửa (`REQUEST_REVISION`):** Bắt buộc nhập ý kiến phản hồi cụ thể, đề tài chuyển sang `REVISION_REQUIRED`. Giảng viên nhận được phản hồi và có thể chỉnh sửa để gửi lại.
-  3. **Từ chối (`REJECT`):** Bắt buộc nhập lý do từ chối, đề tài chuyển sang `REJECTED`.
-- **Ghi nhận lịch sử xét duyệt (`topic_approval_history`):** Lưu trữ chính xác người thực hiện, hành động (`SUBMIT`, `RESUBMIT`, `REQUEST_REVISION`, `APPROVE`, `REJECT`), trạng thái cũ, trạng thái mới, nội dung nhận xét và dấu thời gian.
-- **Công bố cho sinh viên (`/Topics/Approved`):** Sinh viên chỉ xem được các đề tài đã `APPROVED`; đề tài `DRAFT`, `PENDING` hay `REJECTED` tuyệt đối không bị lộ.
+<a id="us-07-s3"></a>
+### US-07 — Sinh viên cập nhật trạng thái nhiệm vụ
+
+1. **Khởi tạo và phân rã công việc:**
+   - Giảng viên hướng dẫn khởi tạo các **Mốc công việc (Milestones)** theo giai đoạn của đợt phân công (`student_assignments`).
+   - Kiểm tra ràng buộc hợp lệ ngày tháng mốc: `due_on >= starts_on` (hoặc `starts_on` là NULL).
+   - Trong mỗi mốc, Giảng viên hoặc Sinh viên khởi tạo các **Nhiệm vụ (Tasks)** cụ thể. Mỗi nhiệm vụ khởi tạo có trạng thái mặc định `TODO`.
+2. **Quy trình chuyển đổi trạng thái nhiệm vụ (State Machine):**
+   - Sinh viên nhận nhiệm vụ: chuyển từ `TODO` $\rightarrow$ `IN_PROGRESS` (Đang thực hiện).
+   - Sinh viên hoàn thành phần việc của mình: gửi nghiệm thu bằng cách chuyển từ `IN_PROGRESS` $\rightarrow$ `PENDING_REVIEW` (Chờ giảng viên duyệt).
+   - **Bảo vệ quyền nghiệm thu:** Sinh viên **KHÔNG** thể tự ý chuyển nhiệm vụ sang trạng thái `COMPLETED`. Hành động duyệt hoàn thành chỉ dành riêng cho Giảng viên hướng dẫn của phân công.
+   - Giảng viên kiểm tra kết quả và phê duyệt: chuyển từ `PENDING_REVIEW` $\rightarrow$ `COMPLETED`. Hệ thống tự động thiết lập `completed_at = NOW()`.
+   - Giảng viên yêu cầu làm lại: có thể hoàn tác từ `COMPLETED` về `IN_PROGRESS`. Hệ thống tự động xóa `completed_at = NULL` để đảm bảo tuân thủ nghiêm ngặt ràng buộc toàn vẹn `chk_s3_task_completed`.
+3. **Nhật ký thay đổi trạng thái (`task_status_history`):**
+   - Mỗi lần chuyển đổi trạng thái đều ghi lại: trạng thái cũ, trạng thái mới, người thực hiện thay đổi, ghi chú kèm theo và dấu thời gian chính xác.
+   - Giao diện chi tiết nhiệm vụ hiển thị dòng thời gian (Timeline) trực quan, minh bạch quá trình làm việc giữa sinh viên và giảng viên.
+
+<a id="us-08-s3"></a>
+### US-08 — Sinh viên nộp báo cáo tiến độ và nhật ký thực tập
+
+1. **Nộp báo cáo định kỳ:**
+   - Sinh viên lựa chọn loại báo cáo: Báo cáo tiến độ đồ án (`PROJECT_PROGRESS`) hoặc Nhật ký thực tập định kỳ (`INTERNSHIP_DIARY`).
+   - Khai báo khoảng thời gian thực hiện (`period_start`, `period_end`), tiêu đề báo cáo, tóm tắt công việc đã hoàn thành (`work_done`), kết quả cụ thể (`result_summary`), khó khăn vướng mắc (`difficulties`) và kế hoạch tuần tiếp theo (`next_plan`).
+   - Hệ thống tự động kiểm tra ràng buộc `period_end >= period_start`.
+2. **Đính kèm tài liệu minh chứng (`report_attachments`):**
+   - Hỗ trợ tải lên tệp tài liệu đi kèm (báo cáo chi tiết, minh chứng mã nguồn, biên bản thực tập...).
+   - **Giới hạn định dạng nghiêm ngặt:** Chỉ chấp nhận `.pdf` và `.docx` (ngăn chặn các tệp thực thi độc hại `.exe`, `.bat`, `.js`...).
+   - Giới hạn dung lượng tối đa 15MB, kiểm tra dung lượng `size_bytes > 0`.
+   - File được lưu trữ ngoài thư mục công cộng `wwwroot` và băm tên file bằng GUID chống tấn công Path Traversal.
+3. **Chỉnh sửa và cập nhật báo cáo:**
+   - Khi báo cáo đang ở trạng thái Chờ duyệt (`SUBMITTED`), sinh viên có quyền chỉnh sửa nội dung và bổ sung tệp đính kèm. Hệ thống giữ tệp cũ và lưu phiên bản nội dung trước khi cập nhật.
+   - Khi báo cáo nhận được yêu cầu sửa (`REVISION_REQUESTED`) từ giảng viên, sinh viên chỉnh sửa nội dung phản hồi. Khi lưu, hệ thống tự động đưa báo cáo quay trở lại trạng thái `SUBMITTED` để chờ duyệt lại.
+
+<a id="us-09-s3"></a>
+### US-09 — Giảng viên nhận xét, duyệt hoặc yêu cầu chỉnh sửa báo cáo
+
+1. **Xem xét báo cáo của sinh viên:**
+   - Giảng viên hướng dẫn xem danh sách báo cáo tiến độ của tất cả sinh viên do mình phụ trách trong đợt.
+   - Tải về và kiểm tra tệp đính kèm an toàn qua Controller có thẩm định quyền (chặn truy cập trái phép từ sinh viên khác hoặc người ngoài phân công).
+2. **Ba hành động đánh giá nghiệp vụ (`report_reviews`):**
+   - **Gửi nhận xét trao đổi (`COMMENT`):** Nhận xét góp ý cho sinh viên mà không làm thay đổi trạng thái hiện tại của báo cáo.
+   - **Yêu cầu chỉnh sửa (`REQUEST_REVISION`):** Bắt buộc phải nhập nhận xét lý do yêu cầu sửa (tuân thủ ràng buộc CHECK `chk_s3_review_reason` trong MySQL: nếu hành động là `REQUEST_REVISION` thì `comment_text` không được rỗng). Báo cáo chuyển sang trạng thái `REVISION_REQUESTED`.
+   - **Phê duyệt báo cáo (`APPROVE`):** Đánh giá báo cáo đạt yêu cầu, chuyển trạng thái sang `APPROVED`.
+3. **Khóa chỉnh sửa báo cáo:**
+   - Ngay sau khi giảng viên duyệt `APPROVED`, báo cáo sẽ bị **khóa quyền chỉnh sửa**. Sinh viên không thể thay đổi thông tin hay xóa tệp đính kèm của báo cáo đã được nghiệm thu.
+
+<a id="us-14-s3"></a>
+### US-14 — Tính toán và hiển thị tỷ lệ hoàn thành
+
+1. **View tính toán thời gian thực (`v_s3_assignment_progress`):**
+   - Tích hợp View CSDL MySQL tính toán tức thời theo từng phân công sinh viên:
+     - `total_tasks`: Tổng số nhiệm vụ được giao trong phân công.
+     - `completed_tasks`: Số nhiệm vụ đã được Giảng viên phê duyệt `COMPLETED`.
+     - `progress_percent`: Tỷ lệ phần trăm hoàn thành, làm tròn 2 chữ số thập phân (bằng `0.00` nếu chưa có nhiệm vụ nào).
+2. **Hiển thị trực quan trên giao diện:**
+   - Thanh tiến độ (Progress Bar) động hiển thị trên đầu trang Danh sách nhiệm vụ và Báo cáo tiến độ.
+   - Tự động đổi màu sắc thanh tiến độ: màu đỏ cam (< 30%), màu vàng (30% - 70%), màu xanh dương (70% - 99%) và màu xanh lá cây đậm (100% khi hoàn thành xuất sắc).
+   - Trang nhiệm vụ đếm riêng trạng thái `IN_PROGRESS` và `PENDING_REVIEW` từ danh sách nhiệm vụ. Hai trang dùng cùng tỷ lệ từ view.
+   - Cung cấp API endpoint `/WorkTasks/GetProgress?assignmentId={id}` phục vụ cập nhật tiến độ bất đồng bộ trên giao diện.
 
 ---
 
 <a id="co-so-du-lieu"></a>
-## 4. Cơ sở dữ liệu MySQL (29 bảng sau tích hợp)
+## 5. Cơ sở dữ liệu MySQL (35 bảng & 1 view)
 
 Database: **`ql_thuctap_doan`** (MySQL 8, InnoDB, UTF-8 MB4).
 
+### Sơ đồ ERD Sprint 3 (Nhiệm vụ, Mốc, Báo cáo & Đánh giá)
+
 ```mermaid
 erDiagram
-    faculties ||--o{ majors : "thuộc khoa"
-    majors ||--o{ student_classes : "thuộc ngành"
-    academic_years ||--o{ terms : "có học kỳ"
-    terms ||--o{ campaigns : "áp dụng cho đợt"
-    majors ||--o{ campaigns : "dành cho ngành"
+    student_assignments ||--o{ work_milestones : "chứa các mốc"
+    work_milestones ||--o{ work_tasks : "gồm các nhiệm vụ"
+    work_tasks ||--o{ task_status_history : "lịch sử trạng thái"
+    AspNetUsers ||--o{ task_status_history : "người đổi trạng thái"
 
-    AspNetUsers ||--o{ user_role_scopes : "phân quyền scope"
-    AspNetUsers ||--o| student_profiles : "hồ sơ sinh viên"
-    AspNetUsers ||--o| lecturer_profiles : "hồ sơ giảng viên"
+    student_assignments ||--o{ progress_reports : "nộp các báo cáo"
+    progress_reports ||--o{ report_attachments : "có tệp đính kèm"
+    progress_reports ||--o{ report_reviews : "nhận xét duyệt"
+    AspNetUsers ||--o{ report_reviews : "giảng viên nhận xét"
 
-    student_classes ||--o{ student_profiles : "xếp lớp"
-    majors ||--o{ student_profiles : "chuyên ngành"
-    student_profiles ||--o{ student_gpa_records : "điểm theo kỳ"
-    terms ||--o{ student_gpa_records : "kỳ tính điểm"
+    student_assignments ||--|| v_s3_assignment_progress : "thống kê tiến độ view"
 
-    faculties ||--o{ lecturer_profiles : "thuộc khoa"
-    lecturer_profiles ||--o{ lecturer_campaign_quotas : "hạn mức theo đợt"
-    campaigns ||--o{ lecturer_campaign_quotas : "đợt phân bổ"
+    student_assignments {
+        bigint id PK
+        bigint campaign_id FK
+        bigint student_profile_id FK
+        bigint lecturer_profile_id FK
+        string assigned_by FK
+    }
 
-    campaigns ||--o{ topics : "đợt thực hiện"
-    lecturer_profiles ||--o{ topics : "giảng viên đề xuất"
-    topics ||--o{ topic_approval_history : "lịch sử xét duyệt"
-    AspNetUsers ||--o{ topic_approval_history : "người thực hiện duyệt"
+    work_milestones {
+        bigint id PK
+        bigint assignment_id FK
+        string title
+        text description
+        date starts_on
+        date due_on
+    }
 
-    student_profiles ||--o{ file_attachments : "CV cá nhân"
-    topics ||--o{ file_attachments : "đề cương đề tài"
+    work_tasks {
+        bigint id PK
+        bigint milestone_id FK
+        string title
+        text description
+        string status
+        datetime completed_at
+    }
+
+    task_status_history {
+        bigint id PK
+        bigint task_id FK
+        string from_status
+        string to_status
+        string changed_by_user_id FK
+        text note
+        datetime changed_at
+    }
+
+    progress_reports {
+        bigint id PK
+        bigint assignment_id FK
+        string report_type
+        string title
+        date period_start
+        date period_end
+        text work_done
+        text result_summary
+        string status
+        datetime submitted_at
+    }
+
+    report_attachments {
+        bigint id PK
+        bigint report_id FK
+        string original_file_name
+        string storage_file_name
+        bigint size_bytes
+        string content_type
+    }
+
+    report_reviews {
+        bigint id PK
+        bigint report_id FK
+        string reviewer_user_id FK
+        string action
+        text comment_text
+        datetime reviewed_at
+    }
+
+    v_s3_assignment_progress {
+        bigint assignment_id PK
+        int total_tasks
+        int completed_tasks
+        decimal progress_percent
+    }
 ```
 
-> Bản tích hợp có thêm 8 bảng: 7 bảng backlog trong migration `002` và bảng yêu cầu ngoại lệ trong `003`, tổng cộng 29. Danh sách bên dưới mô tả 21 bảng nền ban đầu; ERD hiện hành nằm tại [docs/ERD.md](docs/ERD.md).
+### Danh mục 6 bảng mới và 1 view bổ sung trong Sprint 3
 
-### Cấu trúc 21 bảng nền Sprint 1–2
-
-| STT | Tên bảng | Nhóm | Mô tả chức năng |
-| :---: | :--- | :--- | :--- |
-| 1 | `AspNetUsers` | Identity | Thông tin tài khoản, mật khẩu hash, trạng thái hoạt động |
-| 2 | `AspNetRoles` | Identity | Danh mục vai trò (`Admin`, `TrainingManager`, `FacultyManager`, `Lecturer`, `Student`, `Company`) |
-| 3 | `AspNetUserRoles` | Identity | Liên kết tài khoản – vai trò |
-| 4 | `AspNetUserClaims` | Identity | Claims người dùng |
-| 5 | `AspNetRoleClaims` | Identity | Claims vai trò |
-| 6 | `AspNetUserLogins` | Identity | Đăng nhập liên kết ngoài |
-| 7 | `AspNetUserTokens` | Identity | Token xác thực, đặt lại mật khẩu |
-| 8 | `faculties` | Nghiệp vụ S1 | Danh mục khoa / viện |
-| 9 | `majors` | Nghiệp vụ S1 | Danh mục ngành đào tạo |
-| 10 | `academic_years` | Nghiệp vụ S1 | Danh mục năm học |
-| 11 | `terms` | Nghiệp vụ S1 | Danh mục học kỳ trong năm học |
-| 12 | `campaigns` | Nghiệp vụ S1 | Đợt thực tập / đồ án tốt nghiệp |
-| 13 | `user_role_scopes` | Nghiệp vụ S1 | Phân quyền theo phạm vi (`GLOBAL`, `FACULTY`, `MAJOR`, `CAMPAIGN`) |
-| 14 | `student_classes` | Nghiệp vụ S2 | Danh mục lớp sinh hoạt của sinh viên |
-| 15 | `student_profiles` | Nghiệp vụ S2 | Hồ sơ sinh viên, kỹ năng, lĩnh vực quan tâm |
-| 16 | `student_gpa_records` | Nghiệp vụ S2 | Lịch sử điểm GPA thang 4 và thang 10 theo từng học kỳ |
-| 17 | `lecturer_profiles` | Nghiệp vụ S2 | Hồ sơ giảng viên, học hàm, học vị, chuyên môn, hướng nghiên cứu |
-| 18 | `lecturer_campaign_quotas`| Nghiệp vụ S2 | Hạn mức số lượng sinh viên hướng dẫn của giảng viên theo từng đợt |
-| 19 | `topics` | Nghiệp vụ S2 | Đề tài đồ án & thực tập, trạng thái xét duyệt, số SV tối đa |
-| 20 | `topic_approval_history` | Nghiệp vụ S2 | Nhật ký lịch sử xét duyệt, hành động, trạng thái và ý kiến phản hồi |
-| 21 | `file_attachments` | Nghiệp vụ S2 | Quản lý tệp CV sinh viên và tài liệu đề cương đề tài |
+| STT | Tên bảng / View | Loại | Mô tả chức năng nghiệp vụ |
+| :---: | :--- | :---: | :--- |
+| 1 | `work_milestones` | Bảng | Quản lý các mốc tiến độ theo đợt phân công (`student_assignments`). Ràng buộc `due_on >= starts_on`. |
+| 2 | `work_tasks` | Bảng | Danh sách nhiệm vụ cụ thể của mốc, trạng thái (`TODO`, `IN_PROGRESS`, `PENDING_REVIEW`, `COMPLETED`, `CANCELLED`). Ràng buộc `completed_at` tuân thủ trạng thái `COMPLETED`. |
+| 3 | `task_status_history` | Bảng | Nhật ký chuyển trạng thái nhiệm vụ, lưu vết người thực hiện, ghi chú và thời điểm thay đổi. |
+| 4 | `progress_reports` | Bảng | Báo cáo tiến độ và nhật ký thực tập của sinh viên. Trạng thái (`SUBMITTED`, `REVISION_REQUESTED`, `APPROVED`). Ràng buộc `period_end >= period_start`. |
+| 5 | `report_attachments` | Bảng | Quản lý tệp tài liệu đính kèm báo cáo tiến độ (`.pdf`, `.docx`, dung lượng, SHA-256 hash). Ràng buộc `size_bytes > 0`. |
+| 6 | `report_reviews` | Bảng | Nhật ký nhận xét, đánh giá và xét duyệt báo cáo của giảng viên hướng dẫn (`COMMENT`, `REQUEST_REVISION`, `APPROVE`). Ràng buộc: `REQUEST_REVISION` bắt buộc phải có nội dung nhận xét. |
+| 7 | `v_s3_assignment_progress` | View | View tổng hợp thống kê số nhiệm vụ hoàn thành, số nhiệm vụ đang làm và % tiến độ theo phân công sinh viên thời gian thực. |
 
 ---
 
 <a id="bao-mat"></a>
-## 5. Kiến trúc bảo mật & Lưu trữ tài liệu
+## 6. Kiến trúc bảo mật, Ràng buộc kiểm tra & Lưu trữ tài liệu
 
-1. **Lưu trữ tệp ngoài thư mục công khai:** Tệp tin CV sinh viên và tài liệu đề cương đề tài được lưu trữ an toàn trong thư mục máy chủ nội bộ `App_Data/Uploads/` (bên ngoài `wwwroot`).
-2. **Kiểm soát truy cập tải xuống qua Controller:** Không cung cấp đường link tệp tĩnh trực tiếp. Mọi yêu cầu tải tệp đều qua Action có xác thực bản quyền:
-   - Sinh viên chỉ tải được CV của chính mình;
-   - Sinh viên không thể tải tài liệu của các đề tài chưa được phê duyệt;
-   - Cán bộ và giảng viên được xác thực trước khi truy cập tệp.
-3. **Kiểm duyệt tệp tin:** Giới hạn định dạng cho phép (`.pdf`, `.doc`, `.docx`, `.zip`, `.rar`), giới hạn dung lượng tối đa 10MB, khử ký tự nguy hiểm và sinh mã định danh UUID chống tấn công Path Traversal.
-4. **Bảo toàn giao diện tiếng Việt UTF-8:** Cấu hình `HtmlEncoder.Create(UnicodeRanges.All)` đảm bảo văn bản tiếng Việt xuất ra dưới dạng UTF-8 tự nhiên, hiển thị sắc nét trên mọi trình duyệt.
+1. **Ràng buộc CHECK ở cấp độ Cơ sở dữ liệu MySQL 8:**
+   - `chk_s3_milestone_dates`: Ngày kết thúc mốc phải lớn hơn hoặc bằng ngày bắt đầu (`starts_on IS NULL OR due_on >= starts_on`).
+   - `chk_s3_task_completed`: Ràng buộc tính nhất quán của mốc thời gian hoàn thành nhiệm vụ:
+     - Khi `status = 'COMPLETED'` thì `completed_at` bắt buộc **NOT NULL**;
+     - Khi `status != 'COMPLETED'` thì `completed_at` bắt buộc **NULL**.
+   - `chk_s3_report_period`: Khoảng thời gian báo cáo phải hợp lệ: `period_end >= period_start`.
+   - `chk_s3_review_reason`: Khi giảng viên yêu cầu chỉnh sửa (`action = 'REQUEST_REVISION'`), nội dung nhận xét `comment_text` bắt buộc phải có dữ liệu (`CHAR_LENGTH(TRIM(comment_text)) > 0`).
+   - `chk_s3_report_file_size`: Kích thước tệp đính kèm phải lớn hơn 0 byte (`size_bytes > 0`).
+2. **Kiểm soát truy cập và phân quyền (Authorization & Scoping):**
+   - Sinh viên chỉ được xem và cập nhật nhiệm vụ, nộp báo cáo trong phạm vi phân công (`assignment_id`) của chính mình.
+   - Sinh viên **không có quyền** tự duyệt nhiệm vụ thành `COMPLETED` (hệ thống chặn ở cả giao diện và tầng Service).
+   - Giảng viên chỉ được xem, phân công mốc/nhiệm vụ và duyệt báo cáo cho sinh viên mà mình được phân công hướng dẫn. Người ngoài phân công bị từ chối truy cập ngay lập tức.
+3. **Lưu trữ tài liệu báo cáo an toàn:**
+   - Tệp đính kèm báo cáo tiến độ được lưu trữ trong thư mục riêng biệt của máy chủ: `App_Data/Uploads/Reports/` (nằm ngoài thư mục công cộng `wwwroot`).
+   - Tên tệp vật lý được băm bằng mã UUID, lưu trữ tên gốc trong bảng `report_attachments` để trả về đúng khi tải xuống.
+   - Mọi thao tác tải file đều được kiểm soát bản quyền qua Action `ProgressReportsController.DownloadAttachment`: chỉ sinh viên sở hữu hoặc giảng viên/cán bộ trong phân công mới được phép tải về.
 
 ---
 
 <a id="cai-dat"></a>
-## 6. Cài đặt và chạy dự án
+## 7. Cài đặt và chạy dự án
 
 ### Yêu cầu môi trường
 - Hệ điều hành: Windows / Linux / macOS
 - **.NET SDK 10** (`dotnet --version` hiển thị `10.x`)
-- **MySQL Server 8.0** (cổng mặc định `3306`)
+- **MySQL Server 8.0** (cổng mặc định `3306`, Database: `ql_thuctap_doan`)
+- **Python 3.8+** (để chạy bộ kiểm thử tự động)
 
 ### Khởi chạy ứng dụng
 Tại thư mục gốc của dự án, mở Terminal (PowerShell):
@@ -197,104 +304,117 @@ Mở trình duyệt truy cập: **[http://localhost:5064](http://localhost:5064)
 ---
 
 <a id="tai-khoan"></a>
-## 7. Danh sách tài khoản thử nghiệm
+## 8. Danh sách tài khoản thử nghiệm
 
-Hệ thống có cơ chế tự khởi tạo (`DbInitializer`) với các tài khoản thử nghiệm chuẩn hóa:
+Dữ liệu demo chuẩn của hệ thống (tương thích toàn diện với Sprint 1, 2 và 3):
 
-| Tên đăng nhập | Mật khẩu | Họ và tên | Vai trò (Role) | Phạm vi quản lý (Scope) / Ghi chú |
+| Tên đăng nhập | Mật khẩu | Họ và tên | Vai trò (Role) | Phân công / Phạm vi nhiệm vụ Sprint 3 |
 | :--- | :--- | :--- | :--- | :--- |
-| **`admin`** | `Admin@123` | Quản trị viên Hệ thống | `Admin` | Toàn trường (`GLOBAL`) — Quản lý toàn bộ hệ thống |
-| **`cb_daotao`** | `CanBo@123` | Trần Văn Cán Bộ | `TrainingManager` | Toàn trường (`GLOBAL`) — Quản lý đợt toàn trường |
-| **`cb_cntt`** | `CanBo@123` | Lê Thị Cán Bộ CNTT | `FacultyManager` | Khoa CNTT (`FACULTY`) — Quản lý đợt & xét duyệt đề tài Khoa CNTT |
-| **`cb_kinhte`** | `CanBo@123` | Cán bộ Khoa Kinh tế | `FacultyManager` | Khoa KTKD (`FACULTY`) — Quản lý đợt Khoa Kinh tế |
-| **`giangvien`** | `Lecturer@123` | TS. Hoàng Minh Giảng Viên | `Lecturer` | Giảng viên hướng dẫn Khoa CNTT — Đăng ký đề tài |
-| **`student`** | `Student@123` | Nguyễn Văn Sinh Viên | `Student` | Sinh viên Khóa 63 CNTT — Cập nhật hồ sơ & xem đề tài |
+| **`demo_prj36_sv`** | `Admin@123` | Đặng Thị Lan Anh | `Student` | Sinh viên K63 CNTT — Phân công đồ án ID #1, cập nhật nhiệm vụ và nộp báo cáo |
+| **`demo_prj36_gv`** | `Admin@123` | TS. Nguyễn Văn Giảng Viên | `Lecturer` | Giảng viên hướng dẫn — Giao mốc, nhiệm vụ, duyệt hoàn thành và duyệt báo cáo |
+| **`demo_prj36_khoa`**| `Admin@123` | Cán bộ Khoa CNTT | `FacultyManager` | Quản lý tiến độ đồ án & thực tập toàn Khoa CNTT |
+| **`demo_prj36_admin`**| `Admin@123`| Quản trị viên Demo | `Admin` | Quản trị hệ thống, giám sát toàn diện |
+| **`admin`** | `Admin@123` | Quản trị viên Hệ thống | `Admin` | Tài khoản quản trị cấp cao nhất |
 
 ---
 
-<a id="kiem-thu"></a>
-## 8. Kết quả kiểm thử Sprint 2
+<a id="kiem-thu-sprint3"></a>
+## 9. Kịch bản kiểm thử chấp thuận Sprint 3
 
-Kịch bản kiểm thử tích hợp tự động toàn diện được cung cấp tại file **[`run_acceptance_tests_sprint2.py`](run_acceptance_tests_sprint2.py)**.
+Kịch bản kiểm thử tích hợp tự động toàn diện cho Sprint 3 được cung cấp tại file **[`run_acceptance_tests_sprint3.py`](run_acceptance_tests_sprint3.py)**.
 
-Để chạy bộ kiểm thử:
+Bộ chấp thuận ghi dữ liệu. Chỉ chạy với máy chủ local kết nối CSDL kiểm thử riêng đã có schema Sprint 3.
+
 ```powershell
-python run_acceptance_tests_sprint2.py
+$env:TEST_ALLOW_WRITES = "1"
+python run_acceptance_tests_sprint3.py
 ```
 
-### Bảng kết quả nghiệm thu chi tiết
+Kiểm tra upload, lịch sử phiên bản và quá hạn mà không cần MySQL.
 
-| Mã Test | Nội dung kiểm tra | Tiêu chí chấp thuận (Acceptance Criteria) | Kết quả |
-| :---: | :--- | :--- | :---: |
-| **TC-01** | Kiểm tra đăng nhập Quản trị viên | Baseline US-01 — Đăng nhập cấp Cookie xác thực thành công | **PASS** |
-| **TC-02** | Sinh viên xem hồ sơ học vụ & GPA | US-07 AC-1 — Hiển thị Mã SV, Lớp, Ngành, Điểm GPA thang 4 & 10 | **PASS** |
-| **TC-03** | Sinh viên cập nhật kỹ năng, hướng quan tâm, tải CV | US-07 AC-2, AC-3 — Lưu vào MySQL, hiển thị tên tệp CV | **PASS** |
-| **TC-04** | Kiểm soát quyền truy cập và tải file CV | US-07 AC-4, AC-6 — Sinh viên tải CV thành công, kiểm soát bảo mật | **PASS** |
-| **TC-05** | Giảng viên xem hồ sơ chuyên môn | US-08 AC-1, AC-2 — Hiển thị Mã GV, Khoa, Hạn mức theo đợt | **PASS** |
-| **TC-06** | Giảng viên cập nhật chuyên môn & hướng nghiên cứu | US-08 AC-1, AC-6 — Cập nhật học vị, học hàm, chuyên môn vào MySQL | **PASS** |
-| **TC-07** | Cán bộ thiết lập hạn mức theo đợt cho giảng viên | US-08 AC-3, AC-4 — Phân bổ chỉ tiêu hướng dẫn theo đợt cụ thể | **PASS** |
-| **TC-08** | Giảng viên tạo đề tài mới lưu bản nháp `DRAFT` | US-10 AC-1 — Tạo đề tài thành công với trạng thái Bản nháp | **PASS** |
-| **TC-09** | Giảng viên chỉnh sửa bản nháp đề tài | US-10 AC-2 — Cho phép sửa nội dung khi ở trạng thái `DRAFT` | **PASS** |
-| **TC-10** | Giảng viên gửi đề tài xét duyệt | US-10 AC-3, AC-4 — Chuyển trạng thái sang `PENDING`, ghi lịch sử | **PASS** |
-| **TC-11** | Chặn sinh viên xem đề tài `PENDING` | US-10 AC-5, US-11 AC-6 — Đề tài chưa duyệt không hiển thị với sinh viên | **PASS** |
-| **TC-12** | Cán bộ khoa thấy đề tài chờ duyệt trong phạm vi | US-11 AC-1, AC-2 — Cán bộ Khoa CNTT thấy đề tài thuộc khoa mình | **PASS** |
-| **TC-13** | Cán bộ khoa yêu cầu chỉnh sửa đề tài có nhận xét | US-11 AC-4 — Chuyển `REVISION_REQUIRED`, lưu nhận xét phản hồi | **PASS** |
-| **TC-14** | Giảng viên xem phản hồi và gửi lại xét duyệt | US-10 AC-6, AC-7 — Giảng viên xem nhận xét, cập nhật và gửi lại `PENDING` | **PASS** |
-| **TC-15** | Chặn cán bộ ngoài phạm vi xét duyệt đề tài | US-11 AC-7 — Cán bộ Khoa Kinh tế không thể duyệt đề tài Khoa CNTT | **PASS** |
-| **TC-16** | Cán bộ khoa có thẩm quyền phê duyệt đề tài | US-11 AC-3, AC-8 — Chuyển `APPROVED`, lưu `approved_at`, ghi lịch sử | **PASS** |
-| **TC-17** | Sinh viên xem danh mục đề tài đã phê duyệt | US-11 AC-6 — Đề tài đã duyệt xuất hiện công khai trên cổng sinh viên | **PASS** |
-| **TC-18** | Ràng buộc kiểm tra trùng mã đề tài cùng đợt | US-10 Rule — Hệ thống chặn tạo mã đề tài trùng lặp trong một đợt | **PASS** |
+```powershell
+dotnet run --project tests/Sprint3Checks
+```
 
-**Kết quả ban đầu:** 18 kịch bản trong bảng trên đã đạt. Bản local đối chiếu backlog đã mở rộng thành **21 kịch bản Sprint 2 và 8 nhóm kiểm tra backlog**, chạy trên bản sao CSDL riêng; kết quả và cách chạy xem [tài liệu local](docs/BACKLOG_LOCAL.md).
+### 20 kịch bản chấp thuận
+
+Cột kết quả ghi lại lần chạy trước đợt rà soát. Bộ test đã sửa cần một lần chạy tích hợp mới.
+
+| Mã Test | Nội dung kiểm tra | User Story | Kết quả |
+| :---: | :--- | :---: | :---: |
+| **TC-S3-01** | Giảng viên tạo Mốc công việc (Milestone) mới cho sinh viên | US-07 | **PASS** |
+| **TC-S3-02** | Ràng buộc kiểm tra hợp lệ thời gian mốc (`due_on >= starts_on`) | US-07 | **PASS** |
+| **TC-S3-03** | Tạo nhiệm vụ (Task) mới khởi tạo trạng thái mặc định `TODO` | US-07 | **PASS** |
+| **TC-S3-04** | Sinh viên xem chi tiết nhiệm vụ và dòng thời gian lịch sử | US-07 | **PASS** |
+| **TC-S3-05** | Sinh viên cập nhật trạng thái `TODO` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `PENDING_REVIEW` | US-07 | **PASS** |
+| **TC-S3-06** | Kiểm soát quyền: Sinh viên KHÔNG thể tự duyệt hoàn thành `COMPLETED` | US-07 | **PASS** |
+| **TC-S3-07** | Giảng viên hướng dẫn phê duyệt hoàn thành nhiệm vụ `COMPLETED` | US-07 | **PASS** |
+| **TC-S3-08** | Giảng viên chuyển ngược `COMPLETED` về `IN_PROGRESS` (tự động xóa `completed_at`) | US-07 | **PASS** |
+| **TC-S3-09** | Tính toán và hiển thị tỷ lệ hoàn thành từ view `v_s3_assignment_progress` | US-14 | **PASS** |
+| **TC-S3-10** | Sinh viên nộp Báo cáo tiến độ đồ án kèm file PDF minh chứng | US-08 | **PASS** |
+| **TC-S3-11** | Sinh viên chỉnh sửa báo cáo khi đang ở trạng thái `SUBMITTED` | US-08 | **PASS** |
+| **TC-S3-12** | Chặn tệp đính kèm không đúng định dạng cho phép (chỉ nhận `.pdf`, `.docx`) | US-08 | **PASS** |
+| **TC-S3-13** | Tải xuống an toàn tệp đính kèm báo cáo tiến độ qua Controller | US-08 | **PASS** |
+| **TC-S3-14** | Giảng viên gửi nhận xét (`COMMENT`) mà không đổi trạng thái báo cáo | US-09 | **PASS** |
+| **TC-S3-15** | Ràng buộc CHECK: Yêu cầu sửa bắt buộc phải nhập nhận xét lý do | US-09 | **PASS** |
+| **TC-S3-16** | Giảng viên yêu cầu chỉnh sửa báo cáo `REQUEST_REVISION` | US-09 | **PASS** |
+| **TC-S3-17** | Sinh viên cập nhật báo cáo sau yêu cầu sửa $\rightarrow$ chuyển về `SUBMITTED` | US-08 | **PASS** |
+| **TC-S3-18** | Giảng viên phê duyệt báo cáo tiến độ đạt yêu cầu `APPROVED` | US-09 | **PASS** |
+| **TC-S3-19** | Báo cáo đã `APPROVED` bị khóa quyền chỉnh sửa đối với sinh viên | US-08/09 | **PASS** |
+| **TC-S3-20** | Phân quyền và cô lập dữ liệu: Người ngoài phân công không thể xét duyệt | US-09 | **PASS** |
 
 ---
 
-<a id="demo"></a>
-## 9. Kịch bản trình diễn trước giảng viên (Sprint 2)
+<a id="demo-sprint3"></a>
+## 10. Kịch bản trình diễn trước giảng viên (Sprint 3)
 
-Thời lượng: **10 – 15 phút**.
+Thời lượng dự kiến: **10 – 12 phút**.
 
-1. **Bước 1 — Hồ sơ sinh viên & CV (US-07):**
-   - Đăng nhập tài khoản `student` / `Student@123`.
-   - Vào menu **Hồ sơ cá nhân**: quan sát mã sinh viên `2011060001`, bảng điểm GPA thang 4 và 10.
-   - Nhấn **Cập nhật hồ sơ & CV**: cập nhật kỹ năng chuyên môn, lĩnh vực quan tâm và tải lên tệp CV mẫu (`.pdf`).
-   - Tải về kiểm tra tệp CV đã nộp.
-2. **Bước 2 — Hồ sơ chuyên môn giảng viên (US-08):**
-   - Đăng xuất, đăng nhập tài khoản `giangvien` / `Lecturer@123`.
-   - Vào menu **Hồ sơ giảng viên**: xem học vị, học hàm, chuyên môn và bảng hạn mức hướng dẫn.
-   - Nhấn **Cập nhật hồ sơ chuyên môn** để lưu thông tin mới.
-3. **Bước 3 — Giảng viên đăng ký đề tài (US-10):**
-   - Vào **Quản lý đề tài $\rightarrow$ Đăng ký đề tài mới**.
-   - Nhập thông tin đề tài, chọn lưu bản nháp (`DRAFT`).
-   - Vào chi tiết đề tài, nhấn **Gửi xét duyệt** $\rightarrow$ Đề tài chuyển sang **Chờ xét duyệt** (`PENDING`).
-4. **Bước 4 — Kiểm tra bảo mật sinh viên:**
-   - Đăng nhập lại `student`, vào trang **Đề tài được phê duyệt** $\rightarrow$ Đề tài vừa tạo chưa xuất hiện (đảm bảo tính bảo mật).
-5. **Bước 5 — Cán bộ khoa yêu cầu chỉnh sửa đề tài (US-11):**
-   - Đăng nhập `cb_cntt` / `CanBo@123`.
-   - Vào menu **Xét duyệt đề tài** $\rightarrow$ Thấy đề tài đang chờ duyệt.
-   - Nhấn **Xem & Duyệt**, nhập nhận xét yêu cầu bổ sung kiến trúc và nhấn **Yêu cầu chỉnh sửa**.
-6. **Bước 6 — Giảng viên sửa và gửi lại:**
-   - Đăng nhập lại `giangvien`, mở chi tiết đề tài $\rightarrow$ Nhìn thấy khung cảnh báo màu vàng chứa nhận xét từ cán bộ khoa.
-   - Nhấn **Chỉnh sửa**, cập nhật nội dung và nhấn **Lưu và gửi xét duyệt**.
-7. **Bước 7 — Kiểm tra phân quyền Scope (US-03/US-11):**
-   - Đăng nhập `cb_kinhte` / `CanBo@123` (Cán bộ Khoa Kinh tế).
-   - Thử truy cập xét duyệt đề tài Khoa CNTT $\rightarrow$ Hệ thống từ chối truy cập do ngoài phạm vi quản lý.
-8. **Bước 8 — Cán bộ Khoa CNTT phê duyệt đề tài:**
-   - Đăng nhập lại `cb_cntt`, mở đề tài và nhấn **Phê duyệt đề tài** $\rightarrow$ Trạng thái chuyển sang **Đã phê duyệt** (`APPROVED`).
-9. **Bước 9 — Sinh viên xem đề tài chính thức:**
-   - Đăng nhập lại `student`, vào **Đề tài được phê duyệt** $\rightarrow$ Đề tài đã xuất hiện công khai kèm đầy đủ thông tin giảng viên hướng dẫn và chỉ tiêu sinh viên.
+1. **Bước 1 — Giảng viên giao việc & tạo mốc tiến độ (US-07):**
+   - Đăng nhập tài khoản Giảng viên: `demo_prj36_gv` / `Admin@123`.
+   - Vào menu **Nhiệm vụ & Tiến độ** $\rightarrow$ Chọn sinh viên được phân công.
+   - Nhấn **Tạo mốc công việc mới**: Nhập "Giai đoạn 1: Khảo sát và thiết kế kiến trúc", chọn hạn nộp.
+   - Trong mốc vừa tạo, nhấn **Thêm nhiệm vụ**: "Thiết kế CSDL MySQL 35 bảng". Nhiệm vụ xuất hiện ở cột `TODO`.
+2. **Bước 2 — Sinh viên tiếp nhận và cập nhật tiến độ (US-07 & US-14):**
+   - Đăng xuất, đăng nhập tài khoản Sinh viên: `demo_prj36_sv` / `Admin@123`.
+   - Vào menu **Nhiệm vụ của tôi**: Quan sát thanh tiến độ hiện tại (ví dụ: `0%`).
+   - Mở nhiệm vụ "Thiết kế CSDL MySQL 35 bảng", nhấn cập nhật sang **Đang thực hiện (`IN_PROGRESS`)**, nhập ghi chú "Đang phân tích bảng và quan hệ".
+   - Sau khi hoàn thành bản vẽ, chuyển trạng thái sang **Chờ duyệt (`PENDING_REVIEW`)**, đính kèm lời nhắn cho thầy cô.
+   - Thử nghiệm: Sinh viên không thấy nút chuyển trực tiếp sang `COMPLETED` (đảm bảo tính toàn vẹn nghiệp vụ).
+3. **Bước 3 — Giảng viên nghiệm thu nhiệm vụ & Xem tỷ lệ hoàn thành (US-07 & US-14):**
+   - Đăng nhập lại `demo_prj36_gv`.
+   - Vào chi tiết nhiệm vụ của sinh viên, xem dòng thời gian (Timeline) lịch sử các bước sinh viên đã làm.
+   - Nhấn **Phê duyệt hoàn thành (`COMPLETED`)** kèm lời khen "Thiết kế rất chuẩn xác".
+   - Quan sát thanh tiến độ và thống kê: Tỷ lệ hoàn thành nhiệm vụ tự động nhảy lên tương ứng (dữ liệu tính toán trực tiếp từ view `v_s3_assignment_progress`).
+4. **Bước 4 — Sinh viên nộp báo cáo tiến độ định kỳ (US-08):**
+   - Đăng nhập `demo_prj36_sv`, vào menu **Báo cáo tiến độ** $\rightarrow$ Nhấn **Nộp báo cáo mới**.
+   - Chọn loại báo cáo `PROJECT_PROGRESS`, nhập tiêu đề "Báo cáo tiến độ tuần 1: Hoàn thành thiết kế hệ thống", chọn khoảng thời gian, nhập tóm tắt công việc và đính kèm file tài liệu `.pdf`.
+   - Nhấn **Nộp báo cáo**: Báo cáo xuất hiện với trạng thái **Đã nộp (`SUBMITTED`)**.
+5. **Bước 5 — Giảng viên nhận xét & Yêu cầu chỉnh sửa (US-09):**
+   - Đăng nhập `demo_prj36_gv`, mở menu **Quản lý báo cáo tiến độ**.
+   - Mở chi tiết báo cáo vừa nộp, nhấn tải tệp PDF để đọc nội dung nghiệm thu.
+   - Thử nghiệm gửi Yêu cầu sửa không nhập nhận xét $\rightarrow$ Hệ thống cảnh báo bắt buộc nhập lý do.
+   - Nhập phản hồi: "Cần bổ sung thêm sơ đồ luồng dữ liệu DFD mức 1" và nhấn **Yêu cầu chỉnh sửa (`REQUEST_REVISION`)**. Báo cáo chuyển sang màu vàng cảnh báo.
+6. **Bước 6 — Sinh viên hoàn thiện và Giảng viên duyệt chính thức (US-08 & US-09):**
+   - Đăng nhập `demo_prj36_sv`, mở báo cáo: thấy phản hồi yêu cầu sửa của giảng viên.
+   - Nhấn **Chỉnh sửa báo cáo**, cập nhật tệp minh chứng mới và lưu lại $\rightarrow$ Trạng thái tự động trở về `SUBMITTED`.
+   - Đăng nhập `demo_prj36_gv`, kiểm tra lại và nhấn **Phê duyệt (`APPROVE`)**.
+   - Báo cáo chuyển sang màu xanh lá cây `APPROVED`. Đăng nhập lại sinh viên để xác nhận rằng báo cáo đã được nghiệm thu và bị **khóa quyền chỉnh sửa**.
 
 ---
 
 <a id="phat-trien"></a>
-## 10. Hướng phát triển Sprint 3
+## 11. Sprint 4 Quản lý tiến độ và Nhật ký thực tập
 
-- **US-12:** Sinh viên đăng ký nguyện vọng đề tài đồ án / thực tập.
-- **US-13:** Thuật toán tự động / bán tự động ghép cặp sinh viên với đề tài và giảng viên hướng dẫn.
-- **US-14:** Cán bộ khoa phân công giảng viên phản biện và thành lập hội đồng đánh giá.
-- **US-15:** Quản lý tiến độ thực hiện đề tài và nộp báo cáo định kỳ.
+SP4 bổ sung kế hoạch tuần, nhật ký nháp, xác nhận của người hướng dẫn doanh nghiệp, tổng hợp tuần thiếu nhật ký và lịch gặp/hướng dẫn. Dùng lại nhiệm vụ, tiến độ và luồng duyệt báo cáo SP3.
+
+Chạy migration `database/migrations/005_sprint4_tracking.sql` trước khi khởi động bản mới. Xem [phạm vi, nâng cấp, kiểm thử và demo SP4](docs/SPRINT4.md).
 
 ---
 
-**Nhóm thực hiện:** N10 — Đề tài 36, học phần Công nghệ phần mềm, Trường Đại học Vinh.
-**Phiên bản:** Bản local đối chiếu backlog Sprint 1–2, ngày 05/11/2026; chờ nhóm rà soát và nghiệm thu.
+**Nhóm thực hiện:** Nhóm N10 — Đề tài 36, học phần Công nghệ phần mềm, Trường Đại học Vinh.
+**Phiên bản hiện tại:** Sprint 3 Complete — Ngày 18/11/2026.
+
+## Kiểm tra tương đồng PDF và Word
+
+Tệp đính kèm báo cáo có thể được gửi kiểm tra nguồn Internet qua Copyleaks sau khi người dùng đồng ý. Chưa cấu hình tài khoản API thì không gửi file. Xem [hướng dẫn tích hợp Copyleaks](docs/COPYLEAKS.md); chạy migration `006_plagiarism_copyleaks.sql` trước khi dùng bản mới.

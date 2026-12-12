@@ -1,4 +1,16 @@
 document.addEventListener('DOMContentLoaded', () => {
+  // Transient warnings and errors share the same eight-second lifetime.
+  document.querySelectorAll('.alert-dismissible.alert-warning, .alert-dismissible.alert-danger').forEach(alert => {
+    window.setTimeout(() => {
+      if (!alert.isConnected) return;
+      if (window.bootstrap?.Alert) {
+        window.bootstrap.Alert.getOrCreateInstance(alert).close();
+      } else {
+        alert.remove();
+      }
+    }, 8000);
+  });
+
   const sidebar = document.getElementById('appSidebar');
   const toggle = document.getElementById('sidebarToggle');
   const backdrop = document.getElementById('sidebarBackdrop');

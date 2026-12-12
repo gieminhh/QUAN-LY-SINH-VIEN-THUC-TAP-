@@ -1,0 +1,169 @@
+@model InternshipManagement.Web.ViewModels.WorkTaskDetailsViewModel
+@{
+    ViewData["Title"] = "Chi tiết nhiệm vụ";
+    var task = Model.Task;
+}
+
+<div class="page-container" style="max-width: 900px;">
+    <!-- Breadcrumb -->
+    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+        <div class="d-flex align-items-center">
+            <a asp-action="Index" asp-route-assignmentId="@task.AssignmentId" class="btn btn-outline-secondary btn-sm me-2">
+                <i class="bi bi-arrow-left"></i> Danh sách
+            </a>
+            <h4 class="fw-bold text-primary mb-0">Nhiệm vụ: @task.Title</h4>
+        </div>
+        <div>
+            <span class="badge @WorkTaskStatuses.GetBadgeClass(task.Status) fs-6 px-3 py-2">
+                @WorkTaskStatuses.GetDisplayName(task.Status)
+            </span>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Task Info -->
+        <div class="col-lg-7">
+            <div class="card-custom p-4 shadow-sm mb-4">
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
+                    <i class="bi bi-info-circle text-primary me-2"></i>Thông tin nhiệm vụ
+                </h6>
+
+                <div class="mb-3">
+                    <strong class="text-secondary small d-block">Tiêu đề:</strong>
+                    <div class="fs-6 fw-semibold text-dark">@task.Title</div>
+                </div>
+
+                @if (task.Milestone != null)
+                {
+                    <div class="mb-3">
+                        <strong class="text-secondary small d-block">Mốc công việc:</strong>
+                        <span class="badge bg-info text-dark">
+                            <i class="bi bi-flag-fill me-1"></i>@task.Milestone.Title (Hạn mốc: @task.Milestone.DueOn.ToString("dd/MM/yyyy"))
+                        </span>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <strong class="text-secondary small d-block">Mô tả công việc:</strong>
+                    <div class="p-3 bg-light rounded text-dark" style="white-space: pre-line;">
+                        @(string.IsNullOrEmpty(task.Description) ? "Không có mô tả chi tiết." : task.Description)
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <strong class="text-secondary small d-block">Kết quả dự kiến đạt được:</strong>
+                    <div class="p-3 bg-light rounded text-success" style="white-space: pre-line;">
+                        @(string.IsNullOrEmpty(task.ExpectedResult) ? "Chưa thiết lập kết quả dự kiến." : task.ExpectedResult)
+                    </div>
+                </div>
+
+                <div class="row g-2 small text-muted border-top pt-3">
+                    <div class="col-sm-6">
+                        <strong>Hạn hoàn thành:</strong>
+                        <span class="@(task.IsOverdue ? "text-danger fw-bold" : "")">
+                            @task.DueAt.ToString("dd/MM/yyyy HH:mm")
+                        </span>
+                    </div>
+                    <div class="col-sm-6">
+                        <strong>Người tạo:</strong> @(task.CreatedByUser?.FullName ?? "Hệ thống")
+                    </div>
+                    @if (task.CompletedAt.HasValue)
+                    {
+                        <div class="col-12 text-success">
+                            <i class="bi bi-check-all me-1"></i>
+                            <strong>Hoàn thành lúc:</strong> @task.CompletedAt.Value.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Update Status Form (US-07) -->
+            @if (Model.AllowedStatuses.Any())
+            {
+                <div class="card-custom p-4 shadow-sm border-primary border-opacity-50">
+                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-arrow-repeat me-2"></i>Cập nhật trạng thái nhiệm vụ (US-07)
+                    </h6>
+
+                    <form asp-action="UpdateStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="taskId" value="@task.Id" />
+                        <input type="hidden" name="ExpectedVersion" value="@task.UpdatedAt.Ticks" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Chọn trạng thái chuyển tiếp:</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var status in Model.AllowedStatuses)
+                                {
+                                    <div class="form-check form-check-inline border p-2 rounded">
+                                        <input class="form-check-input ms-1" type="radio" name="newStatus" id="status_@status" value="@status" required>
+                                        <label class="form-check-label fw-semibold" for="status_@status">
+                                            <span class="badge @WorkTaskStatuses.GetBadgeClass(status)">
+                                                @WorkTaskStatuses.GetDisplayName(status)
+                                            </span>
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="note" class="form-label fw-semibold">Ghi chú / Nhận xét thay đổi (tùy chọn):</label>
+                            <textarea name="note" id="note" class="form-control" rows="2" placeholder="Ví dụ: Đã hoàn thiện code API và test xong, gửi thầy nghiệm thu..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-1"></i>Xác nhận đổi trạng thái
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+
+        <!-- History Timeline Column -->
+        <div class="col-lg-5">
+            <div class="card-custom p-4 shadow-sm h-100">
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
+                    <i class="bi bi-clock-history text-secondary me-2"></i>Lịch sử trạng thái nhiệm vụ
+                </h6>
+
+                @if (!task.StatusHistories.Any())
+                {
+                    <p class="text-muted small">Chưa có lịch sử thay đổi.</p>
+                }
+                else
+                {
+                    <ul class="timeline list-unstyled position-relative ms-3 ps-3 border-start border-2 border-primary border-opacity-25">
+                        @foreach (var history in task.StatusHistories)
+                        {
+                            <li class="mb-3 position-relative">
+                                <span class="position-absolute translate-middle-x bg-primary rounded-circle" style="width: 10px; height: 10px; left: -20px; top: 6px;"></span>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge @WorkTaskStatuses.GetBadgeClass(history.ToStatus)" style="font-size: 11px;">
+                                        @WorkTaskStatuses.GetDisplayName(history.ToStatus)
+                                    </span>
+                                    <small class="text-muted" style="font-size: 11px;">@history.ChangedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</small>
+                                </div>
+                                @if (!string.IsNullOrEmpty(history.FromStatus))
+                                {
+                                    <div class="text-muted" style="font-size: 11px;">
+                                        Từ: <span class="badge bg-light text-dark">@WorkTaskStatuses.GetDisplayName(history.FromStatus)</span>
+                                    </div>
+                                }
+                                <div class="small fw-semibold text-secondary">
+                                    Thực hiện: @(history.ChangedByUser?.FullName ?? "Hệ thống")
+                                </div>
+                                @if (!string.IsNullOrEmpty(history.Note))
+                                {
+                                    <div class="p-2 bg-light rounded mt-1 small text-dark fst-italic">
+                                        "@history.Note"
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

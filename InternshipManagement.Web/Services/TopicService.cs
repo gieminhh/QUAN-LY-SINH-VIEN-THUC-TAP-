@@ -229,6 +229,7 @@ public class TopicService : ITopicService
             return (false, "Không tìm thấy đề tài hoặc bạn không có quyền chỉnh sửa đề tài này.");
         }
 
+        if (!await _context.Campaigns.AnyAsync(c => c.Id == topic.CampaignId && c.Status == CampaignStatuses.Open)) return (false, "Đợt đã khóa.");
         // Rule: Only DRAFT or REVISION_REQUIRED can be edited directly
         if (topic.Status != TopicStatuses.Draft && topic.Status != TopicStatuses.RevisionRequired)
         {

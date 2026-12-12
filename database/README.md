@@ -1,4 +1,14 @@
+## Sprint 4
+
+Sau khi đã có schema Sprint 3, chạy `migrations/005_sprint4_tracking.sql`. Migration giữ dữ liệu cũ và bổ sung kế hoạch tuần, bản nháp nhật ký, vai trò người xác nhận và lịch hướng dẫn. Xem [hướng dẫn SP4](../docs/SPRINT4.md).
+
 # Khôi phục CSDL MySQL
+
+## Chuyển toàn bộ dữ liệu hiện tại sang macOS
+
+Chạy `python tools/export_database_for_macos.py` từ thư mục gốc dự án. Công cụ đọc kết nối đang dùng, xuất đầy đủ CSDL, chép `App_Data`, thử khôi phục vào một CSDL tạm và tạo ZIP trong `database/exports/`. Gói gồm SQL đầy đủ Sprint 1–3, cấu hình MySQL cho Mac và script khôi phục; dữ liệu nguồn được giữ nguyên. Đóng các thao tác ghi dữ liệu trong lúc xuất.
+
+Xem [hướng dẫn macOS](macos/README.md). `database/exports/` được bỏ qua khi đưa mã nguồn lên Git vì chứa dữ liệu và tài khoản thực tế. Các hướng dẫn bên dưới dành cho **bản demo Sprint 1 cũ**, không phải bản sao dữ liệu hiện tại.
 
 > Bản SQL nền bên dưới có 13 bảng Sprint 1. Với bản tích hợp mới, chạy các file `migrations/*.sql` theo thứ tự tên từ `000` đến `003` vào cùng database, tổng cộng 29 bảng (không tính bảng lưu trữ cũ nếu có). Xem [hướng dẫn nâng cấp](../docs/BACKLOG_LOCAL.md).
 

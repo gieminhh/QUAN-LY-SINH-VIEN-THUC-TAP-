@@ -1,0 +1,52 @@
+@model Overview
+@{
+ ViewData["Title"]="Tiến độ và kết quả";
+ var rows=Model.Rows;
+ var scores=rows.Where(r=>r.Score.HasValue).Select(r=>r.Score!.Value).ToList();
+ var export=Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Url.Action("Index") + Context.Request.QueryString,"format","xlsx");
+}
+<style>
+@@page {size: landscape; margin: 12mm} @@media print { body, .app-wrapper, .app-body, .app-container {height:auto!important;overflow:visible!important} main > div > .d-flex.gap-2 {display:none!important}  header,aside,footer,.d-print-none,.sidebar-backdrop{display:none!important} .app-layout,main,.main-content,.page-container{display:block!important;overflow:visible!important;width:100%!important;margin:0!important;height:auto!important} .table-responsive{overflow:visible} }
+</style>
+<div class="page-container">
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+<h3 class="me-auto">Tiến độ và kết quả</h3>
+<a class="btn btn-outline-primary d-print-none" href="@export">Tải Excel · 4 biểu mẫu</a>
+<button class="btn btn-primary d-print-none" onclick="window.print()">In / Lưu PDF</button>
+</div>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3 d-print-none">
+<select name="campaignId" class="form-select w-auto"><option value="">Tất cả đợt</option>
+@foreach(var c in Model.Campaigns){<option selected="@(Model.CampaignId==c.Id)" value="@c.Id">@c.Name · @c.Status</option>}
+</select>
+<input name="year" type="number" placeholder="Năm bắt đầu" class="form-control w-auto" value="@Context.Request.Query["year"]"/>
+<select name="lecturer" class="form-select w-auto"><option value="">Giảng viên</option>
+@foreach(var l in rows.Select(r=>r.Assignment.LecturerProfile!).DistinctBy(l=>l.Id)){<option selected="@(Context.Request.Query["lecturer"]==l.Id.ToString())" value="@l.Id">@l.User!.FullName</option>}</select>
+<select name="company" class="form-select w-auto"><option value="">Doanh nghiệp</option>
+@foreach(var r in rows.Where(r=>r.Assignment.CompanyMentor!=null).DistinctBy(r=>r.Assignment.CompanyMentor!.CompanyId)){<option selected="@(Context.Request.Query["company"]==r.Assignment.CompanyMentor!.CompanyId.ToString())" value="@r.Assignment.CompanyMentor!.CompanyId">@r.Company</option>}</select>
+<button class="btn btn-usmart">Lọc</button><a asp-action="Index" class="btn btn-light">Đặt lại</a>
+</form>
+<div class="card-custom p-3 mb-3 d-flex gap-3 flex-wrap">
+<strong>@rows.Count phân công</strong><span>@rows.Sum(r=>r.Done)/@rows.Sum(r=>r.Total) nhiệm vụ hoàn thành</span>
+<span>@rows.Count(r=>r.Reports>0) hồ sơ có bài nộp</span><span>@rows.Sum(r=>r.Missing) tuần thiếu nhật ký</span>
+</div>
+@if(Model.Manager){
+<div class="mb-3">Phân bố điểm · Dưới 5 <b>@scores.Count(s=>s<5)</b> · 5 đến dưới 7 <b>@scores.Count(s=>s>=5&&s<7)</b> · 7 đến dưới 8,5 <b>@scores.Count(s=>s>=7&&s<8.5m)</b> · Từ 8,5 <b>@scores.Count(s=>s>=8.5m)</b></div>
+@foreach(var group in rows.Where(r=>r.Review!=null).GroupBy(r=>r.Review!.CompanyId)){
+<p>@(group.First().Assignment.CompanyMentor?.CompanyId==group.Key ? group.First().Company : $"Đơn vị #{group.Key}") · @group.Count() phản hồi · @group.Average(r=>r.Review!.Rating).ToString("0.0")/5 · @group.Count(r=>r.Review!.Employment=="HIRED") đã có việc · @group.Count(r=>r.Review!.Employment=="OFFER") nhận đề nghị</p>}
+@if(Model.CampaignId.HasValue){<a asp-controller="Matching" asp-action="Index" asp-route-id="@Model.CampaignId">So sánh ghép cặp và lịch sử chạy</a>}
+}
+<div class="table-responsive card-custom" style="overflow-x:auto" tabindex="0" aria-label="Danh sách phân công">
+<table class="table table-hover align-middle mb-0"><thead><tr><th>Sinh viên</th><th>Đợt</th><th>Hướng dẫn / Đơn vị</th><th>Tiến độ</th><th>Bài nộp</th><th>Commit GitHub</th><th>Điểm</th></tr></thead><tbody>
+@foreach(var r in rows){
+var a=r.Assignment;
+<tr><td><a asp-action="Details" asp-route-id="@a.Id">@a.StudentProfile!.User!.FullName</a><br/>@a.StudentProfile!.StudentCode</td>
+<td>@a.Campaign!.Code<br/><small>@a.Campaign.Status</small></td><td>@a.LecturerProfile!.User!.FullName<br/>@r.Company</td>
+<td><progress max="100" value="@r.Percent.ToString(System.Globalization.CultureInfo.InvariantCulture)"></progress> @r.Percent%<br/>@r.Done / @r.Total</td>
+<td><a asp-controller="ProgressReports" asp-action="Index" asp-route-assignmentId="@a.Id">@r.Reports bài</a>
+@if(r.Missing>0){<div class="text-danger">Thiếu @r.Missing tuần</div>}</td>
+<td>@r.Commits</td><td>@(r.Score?.ToString("0.00")??"—")</td></tr>}
+</tbody></table>
+@if(rows.Count==0){<p class="p-3">Chưa có phân công phù hợp bộ lọc.</p>}
+</div>
+<p class="small mt-2">Số commit tính trên các kho đã kết nối, theo tài khoản tác giả, không giới hạn ngày.</p>
+</div>

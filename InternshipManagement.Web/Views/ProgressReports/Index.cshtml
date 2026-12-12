@@ -1,0 +1,183 @@
+@model InternshipManagement.Web.ViewModels.ProgressReportListViewModel
+@{
+    ViewData["Title"] = "Quản lý Báo cáo tiến độ & Nhật ký (Sprint 3)";
+}
+
+<div class="page-container">
+    <!-- Breadcrumb & Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-primary mb-1">
+                <i class="bi bi-journal-text me-2"></i>Báo cáo tiến độ đồ án & Nhật ký thực tập
+            </h4>
+            <p class="text-muted mb-0 small">Nộp báo cáo theo giai đoạn, nhật ký thực tập và theo dõi đánh giá từ giảng viên (US-08 & US-09)</p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (Model.Assignment != null)
+            {
+                <a asp-controller="WorkTasks" asp-action="Index" asp-route-assignmentId="@Model.Assignment.Id" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-list-check me-1"></i>Xem nhiệm vụ & Tiến độ (US-07)
+                </a>
+            }
+            @if (Model.CanSubmitReport && Model.Assignment != null)
+            {
+                <a asp-action="Create" asp-route-assignmentId="@Model.Assignment.Id" class="btn btn-primary btn-sm">
+                    <i class="bi bi-cloud-arrow-up me-1"></i>Nộp báo cáo / Nhật ký mới
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- For Lecturer/Manager: Student Selector -->
+    @if (Model.LecturerAssignments.Count > 1)
+    {
+        <div class="card-custom mb-4 p-3 bg-light">
+            <form method="get" asp-action="Index" class="row g-2 align-items-center">
+                <div class="col-auto">
+                    <label class="fw-semibold small text-secondary">
+                        <i class="bi bi-person-lines-fill me-1"></i>Chọn sinh viên hướng dẫn:
+                    </label>
+                </div>
+                <div class="col-md-5">
+                    <select name="assignmentId" class="form-select form-select-sm" onchange="this.form.submit()">
+                        @foreach (var assign in Model.LecturerAssignments)
+                        {
+                            <option value="@assign.Id" selected="@(assign.Id == Model.SelectedAssignmentId)">
+                                @assign.StudentProfile?.StudentCode - @assign.StudentProfile?.User?.FullName (@assign.Campaign?.Name)
+                            </option>
+                        }
+                    </select>
+                </div>
+            </form>
+        </div>
+    }
+
+    @if (Model.Assignment == null)
+    {
+        <div class="alert alert-warning shadow-sm">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            Chưa có thông tin phân công đồ án / thực tập nào được ghi nhận.
+        </div>
+    }
+    else
+    {
+        <!-- Assignment Info Banner -->
+        <div class="card-custom mb-4 p-3 bg-white border-primary border-opacity-25 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                        <i class="bi bi-mortarboard text-primary me-2"></i>@Model.Assignment.Campaign?.Name
+                    </h6>
+                    <div class="small text-muted">
+                        <strong>Sinh viên:</strong> @Model.Assignment.StudentProfile?.User?.FullName (@Model.Assignment.StudentProfile?.StudentCode) |
+                        <strong>GV hướng dẫn:</strong> @Model.Assignment.LecturerProfile?.User?.FullName
+                    </div>
+                </div>
+                <span class="badge bg-primary fs-6">@Model.Assignment.Campaign?.Kind</span>
+            </div>
+        </div>
+        <div class="mb-4"><partial name="_AssignmentProgress" model="Model.Progress" /></div>
+
+        <!-- Reports List -->
+        <div class="card-custom shadow-sm">
+            <div class="card-header-custom d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-journal-check me-2"></i>Danh sách báo cáo đã nộp (@Model.Reports.Count)</span>
+                @if (Model.CanSubmitReport)
+                {
+                    <a asp-action="Create" asp-route-assignmentId="@Model.Assignment.Id" class="btn btn-sm btn-primary py-0 px-2" style="font-size: 11px;">
+                        <i class="bi bi-plus"></i>Nộp báo cáo mới
+                    </a>
+                }
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
+                    <thead class="table-light text-secondary">
+                        <tr>
+                            <th style="width: 30%;">Tiêu đề báo cáo</th>
+                            <th style="width: 15%;">Loại báo cáo</th>
+                            <th style="width: 15%;">Kỳ báo cáo</th>
+                            <th style="width: 15%;">Trạng thái</th>
+                            <th style="width: 10%;">Tệp đính kèm</th>
+                            <th style="width: 15%; text-align: center;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Reports.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-5">
+                                    <i class="bi bi-file-earmark-text display-6 text-secondary d-block mb-2"></i>
+                                    Chưa có báo cáo nào được nộp cho đợt này.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var report in Model.Reports)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-action="Details" asp-route-id="@report.Id" class="fw-bold text-dark text-decoration-none">
+                                            @report.Title
+                                        </a>
+                                        @if (report.Milestone != null)
+                                        {
+                                            <div class="small text-muted">
+                                                <i class="bi bi-flag text-info me-1"></i>Mốc: @report.Milestone.Title
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border">
+                                            @ProgressReportTypes.GetDisplayName(report.ReportType)
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            @report.PeriodStart.ToString("dd/MM/yyyy") &rarr; @report.PeriodEnd.ToString("dd/MM/yyyy")
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <span class="badge @ProgressReportStatuses.GetBadgeClass(report.Status)">
+                                            @ProgressReportStatuses.GetDisplayName(report.Status)
+                                        </span>
+                                        @if (report.Reviews.Any())
+                                        {
+                                            <div class="small text-muted mt-1" style="font-size: 11px;">
+                                                <i class="bi bi-chat-left-dots text-primary me-1"></i>@report.Reviews.Count lượt nhận xét
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (report.Attachments.Any())
+                                        {
+                                            <span class="badge bg-secondary">
+                                                <i class="bi bi-paperclip me-1"></i>@report.Attachments.Count tệp
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">Không</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <a asp-action="Details" asp-route-id="@report.Id" class="btn btn-sm btn-outline-primary py-0 px-2" title="Xem chi tiết">
+                                            <i class="bi bi-eye"></i> Xem & Duyệt
+                                        </a>
+                                        @if (Model.IsStudent && (report.Status == ProgressReportStatuses.RevisionRequested || (report.Status != ProgressReportStatuses.Approved && report.MentorStatus != MentorReviewStatuses.Confirmed)))
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@report.Id" class="btn btn-sm btn-outline-secondary py-0 px-2 ms-1" title="Chỉnh sửa">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
