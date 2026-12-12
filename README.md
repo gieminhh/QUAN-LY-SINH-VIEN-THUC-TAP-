@@ -412,3 +412,8 @@ Kiểm tra kết nối Internet tới CDN được tham chiếu trong layout. C�
 **Mã nguồn:** [gieminhh/QUAN-LY-SINH-VIEN-THUC-TAP-](https://github.com/gieminhh/QUAN-LY-SINH-VIEN-THUC-TAP-).
 
 **Phạm vi tài liệu:** phiên bản Sprint 1 và bản CSDL demo ngày 03/11/2026.
+
+## Module theo dõi, đánh giá và đạo văn (tích hợp trên nền main)
+
+Nhánh `codex/integrate-onto-main` đưa module tiến độ (nhiệm vụ, báo cáo, nhật ký, họp hướng dẫn), kết quả (rubric, chấm điểm, bảo vệ, điểm danh), ghép cặp so sánh thuật toán, GitHub, Copyleaks và thông báo lên nền dữ liệu của `main`.
+Các bảng `student_profiles`, `lecturer_profiles`, `companies`, `placement_mentors`, `student_assignments` là bảng đọc được `DomainSync` đồng bộ từ `AspNetUsers`, `internship_places`, `company_mentors`, `lecturer_campaign_assignments` và `internship_registrations`. Chạy `database/migrations/009_tracking_module_on_main.sql` sau các migration EF của main. Xem `docs/OUTCOMES.md`, `docs/SPRINT4.md`, `docs/COPYLEAKS.md`.

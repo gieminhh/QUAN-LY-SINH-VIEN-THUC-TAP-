@@ -1,0 +1,279 @@
+@model InternshipManagement.Web.ViewModels.WorkTaskListViewModel
+@{
+    ViewData["Title"] = "Quản lý nhiệm vụ & Tiến độ (Sprint 3)";
+    var inProgressTasks = Model.Milestones.SelectMany(m => m.Tasks).Concat(Model.UnassignedTasks)
+        .Count(t => t.Status is AssignmentTaskStatuses.InProgress or AssignmentTaskStatuses.PendingReview);
+}
+
+<div class="page-container">
+    <!-- Breadcrumb & Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-primary mb-1">
+                <i class="bi bi-list-check me-2"></i>Kế hoạch nhiệm vụ & Tiến độ thực hiện
+            </h4>
+            <p class="text-muted mb-0 small">Theo dõi mốc công việc, cập nhật trạng thái nhiệm vụ và đo lường tỷ lệ hoàn thành (US-07 & US-14)</p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (Model.Assignment != null)
+            {
+                <a asp-controller="Submissions" asp-action="Index" asp-route-assignmentId="@Model.Assignment.Id" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-journal-text me-1"></i>Xem báo cáo tiến độ (US-08)
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- For Lecturer/Manager: Student Selector -->
+    @if (Model.LecturerAssignments.Count > 1)
+    {
+        <div class="card-custom mb-4 p-3 bg-light">
+            <form method="get" asp-action="Index" class="row g-2 align-items-center">
+                <div class="col-auto">
+                    <label class="fw-semibold small text-secondary">
+                        <i class="bi bi-person-lines-fill me-1"></i>Chọn sinh viên hướng dẫn:
+                    </label>
+                </div>
+                <div class="col-md-5">
+                    <select name="assignmentId" class="form-select form-select-sm" onchange="this.form.submit()">
+                        @foreach (var assign in Model.LecturerAssignments)
+                        {
+                            <option value="@assign.Id" selected="@(assign.Id == Model.SelectedAssignmentId)">
+                                @assign.StudentProfile?.StudentCode - @assign.StudentProfile?.User?.FullName (@assign.Campaign?.Name)
+                            </option>
+                        }
+                    </select>
+                </div>
+            </form>
+        </div>
+    }
+
+    @if (Model.Assignment == null)
+    {
+        <div class="alert alert-warning shadow-sm">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            Chưa có thông tin phân công đồ án / thực tập nào được ghi nhận. Vui lòng liên hệ cán bộ quản lý đợt.
+        </div>
+    }
+    else
+    {
+        <!-- Assignment Info & Progress Banner (US-14) -->
+        <div class="row g-3 mb-4">
+            <div class="col-lg-7">
+                <div class="card-custom h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="fw-bold text-dark mb-0">
+                            <i class="bi bi-mortarboard text-primary me-2"></i>@Model.Assignment.Campaign?.Name
+                        </h6>
+                        <span class="badge bg-primary">@Model.Assignment.Campaign?.Kind</span>
+                    </div>
+                    <div class="row g-2 small text-muted mt-1">
+                        <div class="col-sm-6">
+                            <strong>Sinh viên:</strong> @Model.Assignment.StudentProfile?.User?.FullName (@Model.Assignment.StudentProfile?.StudentCode)
+                        </div>
+                        <div class="col-sm-6">
+                            <strong>GV hướng dẫn:</strong> @Model.Assignment.LecturerProfile?.User?.FullName
+                        </div>
+                        @if (Model.Assignment.PlacementMentor != null)
+                        {
+                            <div class="col-12">
+                                <strong>Mentor doanh nghiệp:</strong> @Model.Assignment.PlacementMentor.Name
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <partial name="_AssignmentProgress" model="Model.Progress" />
+                <p class="small text-muted mt-2 mb-0">Đang thực hiện hoặc chờ duyệt: <strong>@inProgressTasks</strong></p>
+            </div>
+        </div>
+
+        <!-- Action Bar: Add Milestone / Add Task -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold text-secondary mb-0">
+                <i class="bi bi-diagram-3 me-2"></i>Danh sách mốc & Nhiệm vụ
+            </h5>
+            <div class="d-flex gap-2">
+                @if (Model.CanManageMilestones)
+                {
+                    <a asp-action="CreateMilestone" asp-route-assignmentId="@Model.Assignment.Id" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-flag me-1"></i>Thêm mốc công việc
+                    </a>
+                }
+                @if (Model.CanManageTasks)
+                {
+                    <a asp-action="CreateTask" asp-route-assignmentId="@Model.Assignment.Id" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i>Giao / Tạo nhiệm vụ mới
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Milestones & Embedded Tasks -->
+        @if (!Model.Milestones.Any() && !Model.UnassignedTasks.Any())
+        {
+            <div class="card-custom p-5 text-center text-muted">
+                <i class="bi bi-clipboard2-check display-4 text-secondary mb-3"></i>
+                <p class="mb-2 fw-semibold">Chưa có mốc hoặc nhiệm vụ nào được thiết lập cho phân công này.</p>
+                <small>Giảng viên hoặc sinh viên có thể bắt đầu bằng cách tạo nhiệm vụ mới.</small>
+            </div>
+        }
+        else
+        {
+            @foreach (var milestone in Model.Milestones)
+            {
+                <div class="card-custom mb-4 shadow-sm">
+                    <div class="card-header-custom d-flex justify-content-between align-items-center py-2 px-3">
+                        <div>
+                            <span class="badge bg-info text-dark me-2"><i class="bi bi-flag-fill me-1"></i>Mốc</span>
+                            <span class="fw-bold text-dark">@milestone.Title</span>
+                            @if (milestone.StartsOn.HasValue)
+                            {
+                                <small class="text-muted ms-2">(@milestone.StartsOn.Value.ToString("dd/MM/yyyy") &rarr; @milestone.DueOn.ToString("dd/MM/yyyy"))</small>
+                            }
+                            else
+                            {
+                                <small class="text-muted ms-2">(Hạn: @milestone.DueOn.ToString("dd/MM/yyyy"))</small>
+                            }
+                        </div>
+                        <div>
+                            @if (Model.CanManageTasks)
+                            {
+                                <a asp-action="CreateTask" asp-route-assignmentId="@Model.Assignment.Id" asp-route-milestoneId="@milestone.Id" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 11px;">
+                                    <i class="bi bi-plus"></i>Thêm việc vào mốc
+                                </a>
+                            }
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(milestone.Description))
+                    {
+                        <div class="px-3 py-2 bg-light border-bottom small text-muted">
+                            @milestone.Description
+                        </div>
+                    }
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
+                            <thead class="table-light text-secondary">
+                                <tr>
+                                    <th style="width: 35%;">Tên nhiệm vụ</th>
+                                    <th style="width: 15%;">Hạn chót</th>
+                                    <th style="width: 20%;">Trạng thái</th>
+                                    <th style="width: 15%;">Người tạo</th>
+                                    <th style="width: 15%; text-align: center;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!milestone.Tasks.Any())
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">Chưa có nhiệm vụ nào trong mốc này.</td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var task in milestone.Tasks.OrderBy(t => t.DueAt))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <a asp-action="Details" asp-route-id="@task.Id" class="fw-bold text-dark text-decoration-none">
+                                                    @task.Title
+                                                </a>
+                                                @if (!string.IsNullOrEmpty(task.ExpectedResult))
+                                                {
+                                                    <div class="small text-muted text-truncate" style="max-width: 300px;">
+                                                        <i class="bi bi-check2-circle text-success me-1"></i>@task.ExpectedResult
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="@(task.IsOverdue ? "text-danger fw-bold" : "")">
+                                                    @task.DueAt.ToString("dd/MM/yyyy HH:mm")
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge @AssignmentTaskStatuses.GetBadgeClass(task.Status)">
+                                                    @AssignmentTaskStatuses.GetDisplayName(task.Status)
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <small class="text-muted">@(task.CreatedByUser?.FullName ?? "Hệ thống")</small>
+                                            </td>
+                                            <td class="text-center">
+                                                <a asp-action="Details" asp-route-id="@task.Id" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Chi tiết">
+                                                    <i class="bi bi-eye"></i> Xem & Đổi trạng thái
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+
+            <!-- Unassigned Tasks -->
+            @if (Model.UnassignedTasks.Any())
+            {
+                <div class="card-custom mb-4 shadow-sm">
+                    <div class="card-header-custom py-2 px-3 bg-light text-secondary">
+                        <span class="badge bg-secondary me-2">Khác</span>
+                        <span class="fw-bold">Nhiệm vụ ngoài mốc</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
+                            <thead class="table-light text-secondary">
+                                <tr>
+                                    <th style="width: 35%;">Tên nhiệm vụ</th>
+                                    <th style="width: 15%;">Hạn chót</th>
+                                    <th style="width: 20%;">Trạng thái</th>
+                                    <th style="width: 15%;">Người tạo</th>
+                                    <th style="width: 15%; text-align: center;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var task in Model.UnassignedTasks)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-action="Details" asp-route-id="@task.Id" class="fw-bold text-dark text-decoration-none">
+                                                @task.Title
+                                            </a>
+                                            @if (!string.IsNullOrEmpty(task.ExpectedResult))
+                                            {
+                                                <div class="small text-muted text-truncate" style="max-width: 300px;">
+                                                    <i class="bi bi-check2-circle text-success me-1"></i>@task.ExpectedResult
+                                                </div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="@(task.IsOverdue ? "text-danger fw-bold" : "")">
+                                                @task.DueAt.ToString("dd/MM/yyyy HH:mm")
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge @AssignmentTaskStatuses.GetBadgeClass(task.Status)">
+                                                @AssignmentTaskStatuses.GetDisplayName(task.Status)
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">@(task.CreatedByUser?.FullName ?? "Hệ thống")</small>
+                                        </td>
+                                        <td class="text-center">
+                                            <a asp-action="Details" asp-route-id="@task.Id" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Chi tiết">
+                                                <i class="bi bi-eye"></i> Xem & Đổi trạng thái
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        }
+    }
+</div>

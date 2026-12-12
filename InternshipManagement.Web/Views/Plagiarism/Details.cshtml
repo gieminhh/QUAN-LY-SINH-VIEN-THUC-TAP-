@@ -1,0 +1,41 @@
+@model InternshipManagement.Web.ViewModels.PlagiarismViewModel
+@{ ViewData["Title"] = "Kiểm tra tương đồng tài liệu"; var scan = Model.Scan; }
+<div class="page-container" style="max-width:1000px">
+<a asp-controller="Submissions" asp-action="Details" asp-route-id="@Model.Attachment.ReportId">← Quay lại báo cáo</a>
+<h3 class="mt-3">Kiểm tra tương đồng tài liệu</h3>
+<p><strong>@Model.Attachment.OriginalFileName</strong> · Đối chiếu nguồn Internet qua Copyleaks</p>
+<p class="text-muted">Mức tương đồng và nguồn tìm thấy hỗ trợ giảng viên xem xét trích dẫn. Kết quả không tự kết luận đạo văn hoặc quyết định điểm.</p>
+@if(!Model.IsConfigured) {
+<div class="alert alert-info">Chức năng kiểm tra qua Copyleaks chưa được quản trị viên kích hoạt. Tệp chưa được gửi ra ngoài và chưa có kết quả quét Internet.</div>
+}
+@if(scan != null) {
+<div class="card-custom p-4 mb-4">
+@if(scan.IsSandbox) { <p class="badge bg-warning text-dark">Chế độ thử nghiệm — dữ liệu mô phỏng, không phải kết quả kiểm tra thật</p> }
+@if(scan.Status == "COMPLETED") {
+<h4>Mức tương đồng: @scan.SimilarityPercent?.ToString("0.00")%</h4>
+<p>Copyleaks xử lý xong lúc @scan.UpdatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</p>
+<h5>Nguồn tìm thấy</h5>
+@foreach(var source in Model.Sources) {
+<div class="border-top py-3">
+@if(source.Url != null) { <a href="@source.Url" target="_blank" rel="noopener noreferrer">@(string.IsNullOrEmpty(source.Title) ? source.Url : source.Title)</a> }
+else { <strong>@(string.IsNullOrEmpty(source.Title) ? "Nguồn đối chiếu" : source.Title)</strong> }
+<p class="small">@source.MatchedWords từ tương đồng</p><p style="white-space:pre-wrap">@source.Introduction</p>
+</div>
+}
+@if(Model.Sources.Count == 0) { <p>Không có nguồn chi tiết trong kết quả nhận được.</p> }
+} else if(scan.Status == "FAILED") { <h4>Chưa có kết quả</h4><p>@scan.ErrorMessage</p> }
+else { <h4>Đang chờ kết quả từ Copyleaks</h4><p>@scan.ErrorMessage</p><p>Nhấn tải lại sau khi dịch vụ xử lý. Việc nộp báo cáo vẫn được giữ nguyên.</p> }
+<a asp-action="Details" asp-route-id="@Model.Attachment.Id" class="btn btn-outline-primary">Tải lại kết quả</a>
+</div>
+}
+@if(Model.CanScan && (scan == null || scan.Status == "FAILED")) {
+<form asp-action="Start" method="post" class="card-custom p-4">
+@Html.AntiForgeryToken()
+<input type="hidden" name="attachmentId" value="@Model.Attachment.Id"/>
+@if(Model.Sandbox) { <p class="text-warning">Cấu hình hiện tại là chế độ thử nghiệm, không dùng để đánh giá bài nộp.</p> }
+<p>Khi kiểm tra, toàn bộ file này được gửi sang Copyleaks. Hệ thống yêu cầu không thêm tài liệu vào kho chia sẻ và đặt thời gian lưu kết quả tại dịch vụ là 24 giờ; việc xóa phụ thuộc lịch xử lý của dịch vụ. Quét thật sử dụng hạn mức API của đơn vị.</p>
+<label class="d-block mb-3"><input type="checkbox" name="consent" value="true" required disabled="@(!Model.IsConfigured)"/> Tôi đồng ý gửi tệp này sang Copyleaks để đối chiếu nguồn Internet.</label>
+<button type="submit" class="btn btn-primary" disabled="@(!Model.IsConfigured)">@(scan == null ? "Gửi kiểm tra tương đồng" : "Thử gửi lại")</button>
+</form>
+}
+</div>

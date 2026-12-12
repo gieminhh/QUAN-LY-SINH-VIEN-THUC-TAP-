@@ -6,11 +6,12 @@ using InternshipManagement.Web.Models;
 
 namespace InternshipManagement.Web.Data;
 
-public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityRole, string>
+public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityRole, string>
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, IHttpContextAccessor? http = null)
         : base(options)
     {
+        _http = http;
     }
 
     public DbSet<Faculty> Faculties => Set<Faculty>();
@@ -51,6 +52,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.ConfigureMatchingPublication();
         builder.ConfigureSupervision();
         builder.ConfigureWorkPlanning();
+        builder.ConfigureTracking();
 
         // Map ASP.NET Core Identity tables
         builder.Entity<ApplicationUser>(b =>

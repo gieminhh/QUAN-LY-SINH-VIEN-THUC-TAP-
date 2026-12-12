@@ -1,0 +1,130 @@
+@model InternshipManagement.Web.ViewModels.ProgressReportCreateViewModel
+@{
+    ViewData["Title"] = "Nộp báo cáo tiến độ / Nhật ký";
+    var assignment = ViewBag.Assignment as InternshipManagement.Web.Models.StudentAssignment;
+}
+
+<div class="page-container" style="max-width: 800px;">
+    <div class="d-flex align-items-center mb-3">
+        <a asp-action="Index" asp-route-assignmentId="@Model.AssignmentId" class="btn btn-outline-secondary btn-sm me-2">
+            <i class="bi bi-arrow-left"></i> Quay lại
+        </a>
+        <h4 class="fw-bold text-primary mb-0">Nộp báo cáo tiến độ / Nhật ký thực tập (US-08)</h4>
+    </div>
+
+    @if (assignment != null)
+    {
+        <div class="card-custom mb-3 p-3 bg-light small text-muted">
+            <div class="row">
+                <div class="col-sm-6"><strong>Đợt:</strong> @assignment.Campaign?.Name</div>
+                <div class="col-sm-6"><strong>Loại đợt:</strong> @assignment.Campaign?.Kind</div>
+                <div class="col-sm-6"><strong>Sinh viên:</strong> @assignment.StudentProfile?.User?.FullName (@assignment.StudentProfile?.StudentCode)</div>
+                <div class="col-sm-6"><strong>Giảng viên hướng dẫn:</strong> @assignment.LecturerProfile?.User?.FullName</div>
+            </div>
+        </div>
+    }
+
+    <div class="card-custom p-4 shadow-sm">
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="AssignmentId" />
+            <input type="hidden" asp-for="CampaignKind" />
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="ReportType" class="form-label fw-semibold">Loại báo cáo</label>
+                    <select asp-for="ReportType" class="form-select">
+                        @if (Model.CampaignKind == InternshipManagement.Web.Models.CampaignKinds.Project)
+                        {
+                            <option value="@InternshipManagement.Web.Models.ProgressReportTypes.ProjectProgress">Báo cáo tiến độ đồ án (PROJECT_PROGRESS)</option>
+                        }
+                        else
+                        {
+                            <option value="@InternshipManagement.Web.Models.ProgressReportTypes.InternshipDiary">Nhật ký thực tập (INTERNSHIP_DIARY)</option>
+                        }
+                        @if(Model.CampaignKind == CampaignKinds.Internship) {
+                            <option value="INTERNSHIP_PROGRESS">Tiến độ thực tập theo mốc</option>
+                        }
+                        <option value="FINAL">Báo cáo cuối kỳ</option>
+                    </select>
+                    <span asp-validation-for="ReportType" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MilestoneId" class="form-label fw-semibold">Thuộc mốc công việc (tùy chọn)</label>
+                    <select asp-for="MilestoneId" asp-items="Model.MilestoneOptions" class="form-select">
+                        <option value="">-- Báo cáo độc lập / Định kỳ --</option>
+                    </select>
+                    <span asp-validation-for="MilestoneId" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label fw-semibold required-label">Tiêu đề báo cáo <span class="text-danger">*</span></label>
+                <input asp-for="Title" class="form-control" placeholder="Ví dụ: Báo cáo tuần 3 - Hoàn thành thiết kế giao diện và API phân quyền" required />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="PeriodStart" class="form-label fw-semibold required-label">Kỳ báo cáo từ ngày <span class="text-danger">*</span></label>
+                    <input asp-for="PeriodStart" type="date" class="form-control" required />
+                    <span asp-validation-for="PeriodStart" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="PeriodEnd" class="form-label fw-semibold required-label">Đến ngày <span class="text-danger">*</span></label>
+                    <input asp-for="PeriodEnd" type="date" class="form-control" required />
+                    <span asp-validation-for="PeriodEnd" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="WorkDone" class="form-label fw-semibold required-label">Nội dung công việc đã thực hiện <span class="text-danger">*</span></label>
+                <textarea asp-for="WorkDone" class="form-control" rows="4" placeholder="Mô tả chi tiết các công việc, tính năng, module đã hoàn thành trong kỳ này..." required></textarea>
+                <span asp-validation-for="WorkDone" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ResultSummary" class="form-label fw-semibold">Tóm tắt kết quả đạt được</label>
+                <p class="form-text">Cuối kỳ cần tệp PDF/DOCX và một liên kết HTTPS tới minh chứng hoặc mã nguồn trong ô này. Báo cáo tiến độ thực tập cần chọn mốc.</p>
+                <textarea asp-for="ResultSummary" class="form-control" rows="2" placeholder="Ví dụ: Đã kiểm thử chạy qua 21 test case, hoàn thành tài liệu kiến trúc..."></textarea>
+                <span asp-validation-for="ResultSummary" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="Difficulties" class="form-label fw-semibold">Khó khăn / Vướng mắc</label>
+                    <textarea asp-for="Difficulties" class="form-control" rows="2" placeholder="Các lỗi, rủi ro kỹ thuật hoặc vướng mắc cần giảng viên hướng dẫn hỗ trợ..."></textarea>
+                    <span asp-validation-for="Difficulties" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="NextPlan" class="form-label fw-semibold">Kế hoạch kỳ tiếp theo</label>
+                    <textarea asp-for="NextPlan" class="form-control" rows="2" placeholder="Các công việc dự kiến sẽ triển khai trong tuần / giai đoạn kế tiếp..."></textarea>
+                    <span asp-validation-for="NextPlan" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Attachment" class="form-label fw-semibold">Tệp đính kèm minh chứng (Tùy chọn)</label>
+                <input asp-for="Attachment" type="file" class="form-control" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <div class="form-text small text-muted">
+                    <i class="bi bi-info-circle me-1"></i>Chỉ chấp nhận tệp định dạng <strong>.pdf</strong> hoặc <strong>.docx</strong>, dung lượng tối đa 15MB.
+                </div>
+                <span asp-validation-for="Attachment" class="text-danger small"></span>
+            </div>
+
+            @if (Model.ReportType == ProgressReportTypes.InternshipDiary)
+            {
+                <label class="d-block mb-3"><input asp-for="SaveAsDraft"/> Lưu bản nháp (chỉ bạn xem; bỏ chọn để gửi)</label>
+            }
+            <p class="small text-muted">Sau khi lưu tệp PDF/Word, mở chi tiết báo cáo và chọn “Kiểm tra tương đồng / đạo văn” bên cạnh tệp để gửi kiểm tra nguồn Internet qua Copyleaks.</p>
+            <div class="d-flex justify-content-end gap-2">
+                <a asp-action="Index" asp-route-assignmentId="@Model.AssignmentId" class="btn btn-secondary">Hủy bỏ</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-cloud-arrow-up me-1"></i>Nộp báo cáo
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

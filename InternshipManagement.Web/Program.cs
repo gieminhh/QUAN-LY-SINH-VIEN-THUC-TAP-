@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MySql.EntityFrameworkCore.Extensions;
@@ -46,6 +47,18 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.Name = ".VinhUni.Internship.Auth";
     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Events.OnValidatePrincipal = async context => {
+        var users=context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+        var user=context.Principal==null?null:await users.GetUserAsync(context.Principal);
+        var claim=context.Principal?.FindFirst(users.Options.ClaimsIdentity.SecurityStampClaimType)?.Value;
+        if(user==null||!user.IsActive||await users.IsLockedOutAsync(user)||claim!=user.SecurityStamp) {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+            return;
+        }
+        var signIn=context.HttpContext.RequestServices.GetRequiredService<SignInManager<ApplicationUser>>();
+        context.ReplacePrincipal(await signIn.CreateUserPrincipalAsync(user));
+    };
 });
 
 // Domain Services
@@ -53,6 +66,25 @@ builder.Services.AddScoped<IUserScopeService, UserScopeService>();
 builder.Services.AddScoped<ParticipationService>();
 builder.Services.AddScoped<GpaSyncService>();
 builder.Services.AddScoped<ITopicAssignmentService, TopicAssignmentService>();
+
+// Tracking, assessment, plagiarism and notifications
+builder.Services.AddScoped<DomainSync>();
+builder.Services.AddScoped<CampaignRulesService>();
+builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+builder.Services.AddScoped<IWorkTaskService, WorkTaskService>();
+builder.Services.AddScoped<InternshipTrackingService>();
+builder.Services.AddScoped<IProgressReportService, ProgressReportService>();
+builder.Services.Configure<CopyleaksOptions>(builder.Configuration.GetSection("Copyleaks"));
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddGitHubLink(builder.Configuration);
+builder.Services.AddHostedService<NotificationWorker>();
+builder.Services.AddHttpClient<ICopyleaksClient, CopyleaksClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(60);
+    client.MaxResponseContentBufferSize = 2 * 1024 * 1024;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<PlagiarismService>();
 
 // Matching Publication
 builder.Services.AddSingleton(TimeProvider.System);
@@ -71,6 +103,11 @@ builder.Services.AddAuthorization(options =>
             AppRoles.Admin,
             AppRoles.TrainingManager,
             AppRoles.FacultyManager));
+
+    options.AddPolicy("RequireLecturer",
+        policy => policy.RequireRole(AppRoles.Admin, AppRoles.Lecturer));
+    options.AddPolicy("RequireStudent",
+        policy => policy.RequireRole(AppRoles.Student));
 });
 
 builder.Services.AddControllersWithViews();

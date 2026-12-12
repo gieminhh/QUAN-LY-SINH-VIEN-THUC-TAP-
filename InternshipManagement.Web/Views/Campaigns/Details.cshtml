@@ -20,6 +20,11 @@
                     <i class="bi bi-pencil-square me-1"></i> Chỉnh sửa đợt
                 </a>
             }
+            @if (Model.CanEdit)
+            {
+                <a asp-controller="CampaignRules" asp-action="Index" asp-route-campaignId="@Model.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-calendar-range me-1"></i> Lịch các giai đoạn</a>
+                <a asp-controller="Matching" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-diagram-3 me-1"></i> So sánh ghép cặp</a>
+            }
             <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-arrow-left"></i> Danh sách đợt
             </a>
