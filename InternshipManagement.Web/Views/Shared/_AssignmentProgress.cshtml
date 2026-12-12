@@ -1,0 +1,21 @@
+@model AssignmentProgressView
+@{
+    var percent = Model?.ProgressPercent ?? 0m;
+    var barValue = percent.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+    var color = percent >= 100 ? "bg-success" : percent >= 70 ? "bg-primary" : percent >= 30 ? "bg-warning" : "bg-danger";
+}
+
+@if (Model != null)
+{
+    <div class="card-custom p-3">
+        <div class="d-flex justify-content-between mb-2">
+            <span class="fw-bold">Tiến độ hoàn thành</span>
+            <strong>@percent.ToString("F2")%</strong>
+        </div>
+        <div class="progress mb-2">
+            <div class="progress-bar @color" role="progressbar" aria-label="Tiến độ hoàn thành"
+                 aria-valuenow="@barValue" aria-valuemin="0" aria-valuemax="100" style="width: @(barValue)%"></div>
+        </div>
+        <div class="small text-muted">Đã hoàn thành <strong>@Model.CompletedTasksCount</strong> / <strong>@Model.TotalTasks</strong> nhiệm vụ</div>
+    </div>
+}

@@ -1,0 +1,20 @@
+@model List<InternshipManagement.Web.ViewModels.TrackingRow>
+@{ ViewData["Title"] = "Theo dõi thực tập"; }
+<div class="page-container">
+<h3>Tiến độ và nhật ký thực tập</h3>
+<p class="text-muted">Theo dõi kế hoạch tuần, nhiệm vụ và xác nhận của người hướng dẫn.</p>
+<div class="table-responsive card-custom p-3"><table class="table align-middle">
+<thead><tr><th>Sinh viên / Đợt</th><th>Tiến độ</th><th>Việc quá hạn</th><th>Chờ duyệt</th><th>Cần sửa</th><th>Tuần thiếu nhật ký</th><th>Cập nhật nhật ký</th><th></th></tr></thead>
+<tbody>
+@foreach (var row in Model) {
+<tr><td>@row.Assignment.StudentProfile?.User?.FullName<br/><small>@row.Assignment.Campaign?.Name</small></td>
+<td>@row.Progress%</td><td>@row.Overdue</td><td>@row.Pending</td><td>@row.NeedsRevision</td><td>
+@if (!row.HasPlan) { <span class="text-muted">Chưa có kế hoạch</span> } else { <span class="badge @(row.Missing > 0 ? "bg-danger" : "bg-success")">@row.Missing</span> }
+@if(row.Drafts > 0) { <small class="d-block">@row.Drafts bản nháp của bạn</small> }
+</td><td>@(row.LastUpdate?.AddHours(7).ToString("dd/MM/yyyy HH:mm") ?? "Chưa gửi")</td>
+<td><a asp-action="Details" asp-route-id="@row.Assignment.Id" class="btn btn-sm btn-outline-primary">Theo dõi</a></td></tr>
+}
+@if(Model.Count == 0) { <tr><td colspan="8">Chưa có phân công thực tập trong phạm vi của bạn.</td></tr> }
+</tbody></table></div>
+<p class="small text-muted mt-3">Tuần thiếu nhật ký được tính khi kế hoạch đã kết thúc và nhật ký đã gửi chưa bao phủ đủ khoảng ngày của kế hoạch. Bản nháp không được tính là đã gửi.</p>
+</div>

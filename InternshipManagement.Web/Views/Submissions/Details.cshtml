@@ -1,0 +1,337 @@
+@model InternshipManagement.Web.ViewModels.ProgressReportDetailsViewModel
+@{
+    ViewData["Title"] = "Chi tiết báo cáo";
+    var report = Model.Report;
+}
+
+<div class="page-container" style="max-width: 950px;">
+    @if(report.ReportType == ProgressReportTypes.Final && Uri.TryCreate(report.ResultSummary, UriKind.Absolute, out var link) && link.Scheme=="https") {
+        <a href="@link" rel="noreferrer" target="_blank">Mở minh chứng / mã nguồn</a>
+    }
+    @if(report.Status!=ProgressReportStatuses.Draft){
+        <details class="card-custom p-3 mb-3"><summary>Trao đổi theo phiên bản</summary>
+        @foreach(var m in (List<Discussion>)ViewBag.Messages){
+            <p><strong>@m.Author</strong> · @m.CreatedAt.AddHours(7).ToString("dd/MM HH:mm") · Bản @(new DateTime(m.Version).AddHours(7).ToString("dd/MM HH:mm:ss"))<br/>@m.Message</p>
+        }
+        @if(report.Assignment?.Campaign?.Status==CampaignStatuses.Open){
+        <form asp-action="Discuss" asp-route-id="@report.Id" method="post">
+        <select class="form-select" name="version"><option value="@report.UpdatedAt.Ticks">Bản hiện tại</option>
+        @foreach(var v in Model.Versions){<option value="@v.UpdatedAt.Ticks">@v.Title · @v.UpdatedAt.AddHours(7).ToString("dd/MM HH:mm:ss")</option>}</select>
+        <textarea class="form-control my-2" name="message" maxlength="3000" required placeholder="Gửi nhận xét"></textarea>
+        <button class="btn btn-primary">Gửi</button></form>}</details>
+    }
+    <!-- Breadcrumb & Header -->
+    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+        <div class="d-flex align-items-center">
+            <a asp-action="Index" asp-route-assignmentId="@report.AssignmentId" class="btn btn-outline-secondary btn-sm me-2">
+                <i class="bi bi-arrow-left"></i> Danh sách
+            </a>
+            <h4 class="fw-bold text-primary mb-0">Báo cáo: @report.Title</h4>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge @ProgressReportStatuses.GetBadgeClass(report.Status) fs-6 px-3 py-2">
+                @ProgressReportStatuses.GetDisplayName(report.Status)
+            </span>
+            @if (Model.CanEdit)
+            {
+                <a asp-action="Edit" asp-route-id="@report.Id" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-pencil me-1"></i>Chỉnh sửa báo cáo
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Alert for Revision Requested -->
+    @if (report.Status == InternshipManagement.Web.Models.ProgressReportStatuses.RevisionRequested)
+    {
+        <div class="alert alert-danger shadow-sm d-flex align-items-center">
+            <i class="bi bi-exclamation-octagon-fill fs-4 me-3"></i>
+            <div>
+                <strong>Giảng viên yêu cầu chỉnh sửa báo cáo này!</strong>
+                <p class="mb-0 small">Vui lòng đọc kỹ ý kiến nhận xét của giảng viên bên dưới và nhấn nút "Chỉnh sửa báo cáo" để cập nhật lại nội dung.</p>
+            </div>
+        </div>
+    }
+
+
+@if(report.ReportType == ProgressReportTypes.InternshipDiary && report.Status != ProgressReportStatuses.Draft) {
+<div class="card-custom p-3 mb-3"><strong>@MentorReviewStatuses.Display(report.MentorStatus)</strong>
+<p class="small mb-0">Xác nhận của doanh nghiệp được lưu riêng với phê duyệt của giảng viên.</p></div>
+}
+@if(Model.CanMentorReview) {
+<form asp-action="MentorReview" method="post" class="card-custom p-3 mb-3">
+@Html.AntiForgeryToken()
+<input type="hidden" name="ReportId" value="@report.Id"/><input type="hidden" name="ExpectedVersion" value="@report.UpdatedAt.Ticks"/>
+<h5>Phản hồi của người hướng dẫn doanh nghiệp</h5>
+<select name="Action" class="form-select mb-3"><option value="COMMENT">Nhận xét</option>
+@if(report.MentorStatus == MentorReviewStatuses.Pending) { <option value="APPROVE">Xác nhận nhật ký</option><option value="REQUEST_REVISION">Yêu cầu sửa</option> }
+</select><textarea name="CommentText" class="form-control mb-3" aria-label="Nội dung phản hồi" placeholder="Nhận xét / lý do yêu cầu sửa"></textarea>
+<button type="submit" class="btn btn-primary">Gửi phản hồi</button></form>
+}
+    <div class="row g-4">
+        <!-- Main Report Content -->
+        <div class="col-lg-7">
+            <div class="card-custom p-4 shadow-sm mb-4">
+                <div class="d-flex justify-content-between align-items-start mb-3 border-bottom pb-2">
+                    <div>
+                        <span class="badge bg-light text-dark border me-1">
+                            @ProgressReportTypes.GetDisplayName(report.ReportType)
+                        </span>
+                        @if (report.Milestone != null)
+                        {
+                            <span class="badge bg-info text-dark">
+                                <i class="bi bi-flag-fill me-1"></i>@report.Milestone.Title
+                            </span>
+                        }
+                    </div>
+                    <small class="text-muted">
+                        Kỳ: <strong>@report.PeriodStart.ToString("dd/MM/yyyy") &rarr; @report.PeriodEnd.ToString("dd/MM/yyyy")</strong>
+                    </small>
+                </div>
+
+                <div class="mb-3">
+                    <strong class="text-secondary small d-block">1. Nội dung công việc đã thực hiện:</strong>
+                    <div class="p-3 bg-light rounded text-dark mt-1" style="white-space: pre-line;">
+                        @report.WorkDone
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(report.ResultSummary))
+                {
+                    <div class="mb-3">
+                        <strong class="text-secondary small d-block">2. Tóm tắt kết quả đạt được:</strong>
+                        <div class="p-3 bg-light rounded text-success mt-1" style="white-space: pre-line;">
+                            @report.ResultSummary
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(report.Difficulties))
+                {
+                    <div class="mb-3">
+                        <strong class="text-secondary small d-block">3. Khó khăn / Vướng mắc:</strong>
+                        <div class="p-3 bg-light rounded text-danger mt-1" style="white-space: pre-line;">
+                            @report.Difficulties
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(report.NextPlan))
+                {
+                    <div class="mb-3">
+                        <strong class="text-secondary small d-block">4. Kế hoạch công việc tiếp theo:</strong>
+                        <div class="p-3 bg-light rounded text-primary mt-1" style="white-space: pre-line;">
+                            @report.NextPlan
+                        </div>
+                    </div>
+                }
+
+                <!-- Attachments List -->
+                <div class="border-top pt-3 mt-3">
+                    <strong class="text-secondary small d-block mb-2">Tệp tài liệu đính kèm (US-08):</strong>
+                    @if (!report.Attachments.Any())
+                    {
+                        <span class="text-muted small">Không có tệp đính kèm.</span>
+                    }
+                    else
+                    {
+                        <div class="list-group">
+                            @foreach (var file in report.Attachments)
+                            {
+                                <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi @(file.ContentType.Contains("pdf") ? "bi-file-earmark-pdf text-danger" : "bi-file-earmark-word text-primary") fs-4 me-2"></i>
+                                        <div>
+                                            <a asp-action="DownloadAttachment" asp-route-id="@file.Id" class="fw-bold text-decoration-none text-dark">
+                                                @file.OriginalFileName
+                                            </a>
+                                            <div><a asp-controller="Plagiarism" asp-action="Details" asp-route-id="@file.Id" class="small">Kiểm tra tương đồng / đạo văn</a></div>
+                                            <div class="small text-muted" style="font-size: 11px;">
+                                                @(file.SizeBytes / 1024) KB &bull; Tải lên lúc @file.UploadedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <a asp-action="DownloadAttachment" asp-route-id="@file.Id" class="btn btn-sm btn-outline-primary py-1 px-2" title="Tải xuống an toàn">
+                                        <i class="bi bi-download"></i> Tải về
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="row g-2 small text-muted border-top pt-3 mt-3">
+                    <div class="col-sm-6">
+                        <strong>Người nộp:</strong> @(report.SubmittedByUser?.FullName ?? "Sinh viên")
+                    </div>
+                    <div class="col-sm-6">
+                        <strong>Thời gian nộp:</strong> @report.SubmittedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lecturer Review Form (US-09) -->
+            @if (Model.Versions.Count > 0)
+            {
+                <div class="card-custom p-4 mb-4">
+                    <h6 class="fw-bold">Lịch sử nội dung báo cáo</h6>
+                    @foreach (var version in Model.Versions)
+                    {
+                        <details class="border-top py-2">
+                            <summary>@version.Title (@version.UpdatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss"))</summary>
+                            <dl class="mt-2">
+                                <dt>Trạng thái</dt>
+                                <dd>@ProgressReportStatuses.GetDisplayName(version.Status) @MentorReviewStatuses.Display(version.MentorStatus ?? "PENDING")</dd>
+                                <dt>Kỳ báo cáo</dt>
+                                <dd>@version.PeriodStart.ToString("dd/MM/yyyy") – @version.PeriodEnd.ToString("dd/MM/yyyy")</dd>
+                                @if (version.MilestoneId.HasValue)
+                                {
+                                    <dt>Mốc công việc</dt>
+                                    <dd>@(version.MilestoneId == report.MilestoneId ? report.Milestone?.Title : $"#{version.MilestoneId}")</dd>
+                                }
+                                <dt>Công việc đã thực hiện</dt>
+                                <dd style="white-space: pre-wrap">@version.WorkDone</dd>
+                                <dt>Kết quả</dt>
+                                <dd style="white-space: pre-wrap">@version.ResultSummary</dd>
+                                <dt>Khó khăn</dt>
+                                <dd style="white-space: pre-wrap">@version.Difficulties</dd>
+                                <dt>Kế hoạch tiếp theo</dt>
+                                <dd style="white-space: pre-wrap">@version.NextPlan</dd>
+                                @foreach (var file in report.Attachments.Where(a => version.AttachmentIds.Contains(a.Id)))
+                                {
+                                    <dt>Tệp đính kèm</dt>
+                                    <dd><a asp-action="DownloadAttachment" asp-route-id="@file.Id">@file.OriginalFileName</a></dd>
+                                }
+                            </dl>
+                        </details>
+                    }
+                </div>
+            }
+
+            @if (Model.CanReview)
+            {
+                <div class="card-custom p-4 shadow-sm border-primary border-opacity-50">
+                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-pencil-square me-2"></i>Đánh giá & Phê duyệt báo cáo của Giảng viên (US-09)
+                    </h6>
+
+                    <form asp-action="Review" method="post" id="reviewForm">
+                        <input type="hidden" name="ExpectedVersion" value="@report.UpdatedAt.Ticks" />
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ReportId" value="@report.Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Hành động xét duyệt <span class="text-danger">*</span>:</label>
+                            <div class="row g-2">
+                                @if (report.Status == ProgressReportStatuses.Submitted)
+                                {
+                                <div class="col-md-4">
+                                    <div class="form-check border p-2 rounded h-100 bg-white">
+                                        <input class="form-check-input ms-1" type="radio" name="Action" id="action_approve" value="@InternshipManagement.Web.Models.ReportReviewActions.Approve" required>
+                                        <label class="form-check-label fw-semibold text-success ms-1" for="action_approve">
+                                            <i class="bi bi-check-circle me-1"></i>Phê duyệt (APPROVE)
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-check border p-2 rounded h-100 bg-white">
+                                        <input class="form-check-input ms-1" type="radio" name="Action" id="action_revision" value="@InternshipManagement.Web.Models.ReportReviewActions.RequestRevision" required>
+                                        <label class="form-check-label fw-semibold text-danger ms-1" for="action_revision">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>Yêu cầu sửa (REQUEST_REVISION)
+                                        </label>
+                                    </div>
+                                </div>
+                                }
+                                <div class="col-md-4">
+                                    <div class="form-check border p-2 rounded h-100 bg-white">
+                                        <input class="form-check-input ms-1" type="radio" name="Action" id="action_comment" value="@InternshipManagement.Web.Models.ReportReviewActions.Comment" checked required>
+                                        <label class="form-check-label fw-semibold text-info ms-1" for="action_comment">
+                                            <i class="bi bi-chat-dots me-1"></i>Nhận xét (COMMENT)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="CommentText" class="form-label fw-semibold">
+                                Nội dung nhận xét / Hướng dẫn chỉnh sửa:
+                                <span id="commentRequiredStar" class="text-danger d-none">* (Bắt buộc khi yêu cầu sửa)</span>
+                            </label>
+                            <textarea name="CommentText" id="CommentText" class="form-control" rows="3" placeholder="Nhập nhận xét chi tiết, góp ý chuyên môn hoặc yêu cầu bổ sung..."></textarea>
+                            <div class="form-text small text-muted">
+                                Lưu ý: Khi chọn <strong>Yêu cầu chỉnh sửa</strong>, giảng viên bắt buộc phải nêu rõ lý do và nội dung sinh viên cần chỉnh sửa.
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-1"></i>Gửi quyết định xét duyệt
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+
+        <!-- Reviews History Timeline Column -->
+        <div class="col-lg-5">
+            <div class="card-custom p-4 shadow-sm h-100">
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
+                    <i class="bi bi-chat-square-quote text-secondary me-2"></i>Lịch sử nhận xét & Xác nhận
+                </h6>
+
+                @if (!report.Reviews.Any())
+                {
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-chat-dots fs-3 d-block mb-1"></i>
+                        <small>Chưa có nhận xét hoặc đánh giá nào từ giảng viên.</small>
+                    </div>
+                }
+                else
+                {
+                    <ul class="timeline list-unstyled position-relative ms-3 ps-3 border-start border-2 border-primary border-opacity-25">
+                        @foreach (var rv in report.Reviews)
+                        {
+                            <li class="mb-3 position-relative">
+                                <span class="position-absolute translate-middle-x @(rv.Action == InternshipManagement.Web.Models.ReportReviewActions.Approve ? "bg-success" : rv.Action == InternshipManagement.Web.Models.ReportReviewActions.RequestRevision ? "bg-danger" : "bg-info") rounded-circle" style="width: 10px; height: 10px; left: -20px; top: 6px;"></span>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge @InternshipManagement.Web.Models.ReportReviewActions.GetBadgeClass(rv.Action)" style="font-size: 11px;">
+                                        @InternshipManagement.Web.Models.ReportReviewActions.GetDisplayName(rv.Action)
+                                    </span>
+                                    <small class="text-muted" style="font-size: 11px;">@rv.ReviewedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</small>
+                                </div>
+                                <div class="small fw-semibold text-secondary">
+                                    @(rv.ReviewerRole == "COMPANY" ? "Người hướng dẫn DN" : "Giảng viên"): @(rv.ReviewerUser?.FullName)
+                                </div>
+                                @if (!string.IsNullOrEmpty(rv.CommentText))
+                                {
+                                    <div class="p-2 bg-light rounded mt-1 small text-dark border-start border-3 @(rv.Action == InternshipManagement.Web.Models.ReportReviewActions.RequestRevision ? "border-danger" : "border-info")">
+                                        @rv.CommentText
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('input[name="Action"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                var isRevision = this.value === 'REQUEST_REVISION';
+                var star = document.getElementById('commentRequiredStar');
+                var commentInput = document.getElementById('CommentText');
+                if (isRevision) {
+                    star.classList.remove('d-none');
+                    commentInput.setAttribute('required', 'required');
+                } else {
+                    star.classList.add('d-none');
+                    commentInput.removeAttribute('required');
+                }
+            });
+        });
+    </script>
+}

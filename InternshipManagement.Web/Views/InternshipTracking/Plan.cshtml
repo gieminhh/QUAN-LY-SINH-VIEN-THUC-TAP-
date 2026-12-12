@@ -1,0 +1,14 @@
+@model InternshipManagement.Web.ViewModels.PlanForm
+@{ ViewData["Title"] = "Kế hoạch tuần"; }
+<div class="page-container" style="max-width:850px"><h3>@ViewData["Title"]</h3>
+<form method="post" class="card-custom p-4">
+@Html.AntiForgeryToken()
+<input asp-for="Id" type="hidden"/><input asp-for="AssignmentId" type="hidden"/><input asp-for="ExpectedVersion" type="hidden"/>
+<div asp-validation-summary="All" class="text-danger"></div>
+<div class="mb-3"><label asp-for="Title" class="form-label">Tên kế hoạch / Mục tiêu</label><input asp-for="Title" type="text" class="form-control"/><span asp-validation-for="Title" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="StartsOn" class="form-label">Từ ngày</label><input asp-for="StartsOn" type="date" class="form-control"/><span asp-validation-for="StartsOn" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="DueOn" class="form-label">Đến ngày</label><input asp-for="DueOn" type="date" class="form-control"/><span asp-validation-for="DueOn" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Description" class="form-label">Mục tiêu và công việc</label><textarea asp-for="Description" class="form-control" rows="3"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="ExpectedResult" class="form-label">Kết quả dự kiến</label><textarea asp-for="ExpectedResult" class="form-control" rows="3"></textarea><span asp-validation-for="ExpectedResult" class="text-danger"></span></div>
+<button class="btn btn-primary" type="submit">Lưu</button> <a asp-action="Details" asp-route-id="@Model.AssignmentId" class="btn btn-outline-secondary">Quay lại</a>
+</form></div>
