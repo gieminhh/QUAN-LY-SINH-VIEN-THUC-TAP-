@@ -4,7 +4,7 @@
 @if(open && (Model.Teacher || Model.Mentor) && a.CompanyMentorId!=null){
 <form asp-action="Attend" asp-route-id="@a.Id" method="post">
 <input type="date" name="day" required/><select name="present"><option value="true">Có mặt</option><option value="false">Vắng</option></select>
-<input name="note" placeholder="Ghi chú"/><button class="btn btn-primary">Điểm danh</button></form>}
+<input name="note" placeholder="Ghi chú"/><button class="btn btn-primary">Điểm danh / sửa ngày đã nhập</button></form>}
 @foreach(var day in Model.Days){<p>@day.Day.ToString("dd/MM/yyyy") · @(day.Present?"Có mặt":"Vắng") · @day.Note</p>}
 @if(Model.Manager && open){
 <form asp-action="Transfer" asp-route-id="@a.Id" method="post">

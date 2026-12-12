@@ -34,12 +34,19 @@ public partial class OutcomesController
         var reviews=Manager?await db.PlacementReviews.Where(g=>ids.Contains(g.AssignmentId)).ToDictionaryAsync(g=>g.AssignmentId):new Dictionary<ulong,PlacementReview>();
         var companies=await db.Companies.Where(c=>db.CompanyMentors.Any(m=>m.CompanyId==c.Id && db.StudentAssignments.Any(a=>ids.Contains(a.Id)&&a.CompanyMentorId==m.Id))).ToDictionaryAsync(c=>c.Id,c=>c.Name);
         var users=assignments.Select(a=>a.StudentProfile!.UserId).ToArray();
-        var counts=await db.GitLinks.Where(g=>users.Contains(g.UserId)).Select(g=>new{g.UserId,Count=db.PushCommits.Count(p=>p.GithubId==g.GithubId)}).ToDictionaryAsync(g=>g.UserId,g=>g.Count);
+        var links=await db.GitLinks.Where(g=>users.Contains(g.UserId)).ToDictionaryAsync(g=>g.UserId,g=>g.GithubId);
+        var githubIds=links.Values.ToArray();
+        var pushes=(await db.PushCommits.Where(p=>p.GithubId!=null&&githubIds.Contains(p.GithubId.Value)).Select(p=>new{p.GithubId,p.PushedAt}).ToListAsync()).ToLookup(p=>p.GithubId!.Value);
+        int Commits(StudentAssignment a){
+            if(!links.TryGetValue(a.StudentProfile!.UserId,out var gid))return 0;
+            var from=a.Campaign!.StartDate.Date;var to=a.Campaign.EndDate.Date.AddDays(1);
+            return pushes[gid].Count(p=>p.PushedAt.AddHours(7)>=from&&p.PushedAt.AddHours(7)<to);
+        }
         var rows=assignments.Select(a=>new SummaryRow(a,tasksById[a.Id].Count(),tasksById[a.Id].Count(t=>t.Status=="COMPLETED"),
             reports[a.Id].Count(),Manager||Teacher(a)||Owner(a)?grades.GetValueOrDefault(a.Id)?.Score:null,
             companies.GetValueOrDefault(a.CompanyMentor?.CompanyId??0)??"—",reviews.GetValueOrDefault(a.Id),defenses.GetValueOrDefault(a.Id),
             plans[a.Id].Count(p=>InternshipTrackingService.IsMissing(p,reports[a.Id],CampaignRulesService.Now.Date)),
-            counts.GetValueOrDefault(a.StudentProfile!.UserId))).ToList();
+            Commits(a))).ToList();
         return new(rows,campaigns,Manager,campaignId);
     }
 

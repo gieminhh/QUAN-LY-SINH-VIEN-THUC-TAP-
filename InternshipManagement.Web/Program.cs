@@ -116,7 +116,7 @@ var app = builder.Build();
 // Seed initial roles, data, and default accounts
 try
 {
-    await DbInitializer.SeedAsync(app.Services, app.Configuration.GetValue("Database:SeedDemoData", true));
+    await DbInitializer.SeedAsync(app.Services, app.Configuration.GetValue("Database:SeedDemoData", false));
 }
 catch (Exception ex)
 {

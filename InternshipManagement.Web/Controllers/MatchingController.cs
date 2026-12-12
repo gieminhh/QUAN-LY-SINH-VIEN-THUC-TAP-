@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace InternshipManagement.Web.Controllers;
 
 [Authorize(Policy="RequireCampaignManager"),AutoValidateAntiforgeryToken]
-public class MatchingController(ApplicationDbContext db,IUserScopeService scopes,StudentAssignmentService assignments):Controller
+public class MatchingController(ApplicationDbContext db,IUserScopeService scopes,StudentAssignmentService assignments,CampaignRulesService rules):Controller
 {
     string Actor=>User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     async Task<Campaign?> CampaignFor(ulong id)=>
@@ -29,6 +29,11 @@ public class MatchingController(ApplicationDbContext db,IUserScopeService scopes
         ViewBag.Campaign=c;
         ViewBag.Students=await db.StudentProfiles.Where(s=>s.MajorId==c.MajorId&&!db.StudentAssignments.Any(a=>a.CampaignId==id&&a.StudentProfileId==s.Id))
             .ToDictionaryAsync(s=>s.Id,s=>s.StudentCode);
+        var pending=(Dictionary<ulong,string>)ViewBag.Students;
+        var blocked=new Dictionary<ulong,string>();
+        foreach(var student in await db.StudentProfiles.Where(s=>pending.Keys.Contains(s.Id)).ToListAsync())
+            if(await rules.Eligibility(id,student) is string why)blocked[student.Id]=why;
+        ViewBag.Ineligible=blocked;
         ViewBag.Capacity=await Available(id);
         ViewBag.Lecturers=await db.LecturerProfiles.Include(l=>l.User).Where(l=>db.LecturerCampaignQuotas.Any(q=>q.CampaignId==id&&q.LecturerProfileId==l.Id)).ToDictionaryAsync(l=>l.Id,l=>l.User!.FullName);
         return View(await db.MatchingRuns.Where(r=>r.CampaignId==id).OrderByDescending(r=>r.Id).ToListAsync());
@@ -60,6 +65,11 @@ public class MatchingController(ApplicationDbContext db,IUserScopeService scopes
                     await db.StudentProfiles.CountAsync(s=>ids.Contains(s.Id)&&s.MajorId==c.MajorId &&
                         !db.StudentAssignments.Any(a=>a.CampaignId==id&&a.StudentProfileId==s.Id))!=ids.Length)
                     return BadRequest("Kiểm tra sinh viên chưa phân công, nguyện vọng và hạn mức GV.");
+                var student=await db.StudentProfiles.Where(s=>ids.Contains(s.Id)).ToListAsync();
+                var rejected=new List<string>();
+                foreach(var s in student)
+                    if(await rules.Eligibility(id,s) is string why)rejected.Add($"{s.StudentCode}: {why}");
+                if(rejected.Count>0)return BadRequest("Sinh viên chưa đủ điều kiện nên không thể ghép: "+string.Join("; ",rejected));
                 foreach(var l in capacity.Keys)ranks.TryAdd(l,ids);
                 input=new(prefs,ranks,capacity,locks,ids);
             }

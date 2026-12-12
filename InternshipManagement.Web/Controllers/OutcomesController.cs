@@ -38,10 +38,13 @@ public partial class OutcomesController(ApplicationDbContext db, IWorkTaskServic
         var scores=await db.Evaluations.Where(x=>x.AssignmentId==id).ToListAsync();
         if(!manager && !teacher && !(owner && grade!=null)) scores=scores.Where(x=>x.Author==Actor).ToList();
         var rubric=await db.Rubrics.Where(x=>x.CampaignId==a.CampaignId).ToListAsync();
+        var defense=await db.Defenses.SingleOrDefaultAsync(x=>x.AssignmentId==id);
+        ViewBag.Members=defense==null?new Dictionary<ulong,string>():await db.LecturerProfiles.Where(l=>l.Id==defense.Reviewer||l.Id==defense.Chair||l.Id==defense.Secretary)
+            .Select(l=>new{l.Id,l.User!.FullName}).ToDictionaryAsync(l=>l.Id,l=>l.FullName);
         var faculty=manager ? await Faculty(a).ToListAsync() : new List<LecturerProfile>();
         var mentors=manager ? await EligibleMentors(a).ToListAsync() : new List<CompanyMentor>();
         return View(new RecordView(a,manager,teacher,owner,mentor,rubric,scores,manager||teacher||owner?grade:null,
-            await db.Defenses.SingleOrDefaultAsync(x=>x.AssignmentId==id),faculty,
+            defense,faculty,
             await db.Attendance.Where(x=>x.AssignmentId==id).OrderByDescending(x=>x.Day).ToListAsync(),
             mentor?[]:await db.PlacementChanges.Where(x=>x.AssignmentId==id).OrderByDescending(x=>x.CreatedAt).ToListAsync(),
             mentors,manager||owner?await db.PlacementReviews.SingleOrDefaultAsync(x=>x.AssignmentId==id):null));
@@ -79,7 +82,13 @@ public partial class OutcomesController(ApplicationDbContext db, IWorkTaskServic
         Permit(await Manages(a));
         Require(audience=="GV" || audience=="DN" && a.Campaign!.Kind==CampaignKinds.Internship,"Sai loại đánh giá.");
         Assessment.Criteria(Text(criteria,10000));
-        db.Rubrics.Add(new Rubric{CampaignId=a.CampaignId,Name=Text(name,120),Audience=audience,Criteria=criteria});
+        // One active rubric per audience; it is frozen once any assignment of the campaign was scored with it.
+        var current=await db.Rubrics.SingleOrDefaultAsync(r=>r.CampaignId==a.CampaignId && r.Audience==audience);
+        if(current==null) db.Rubrics.Add(new Rubric{CampaignId=a.CampaignId,Name=Text(name,120),Audience=audience,Criteria=criteria});
+        else {
+            Require(!await db.Evaluations.AnyAsync(e=>e.RubricId==current.Id),"Rubric đã được dùng để chấm điểm nên không thể thay đổi.");
+            current.Name=Text(name,120);current.Criteria=criteria;
+        }
     });
 
     [HttpPost]

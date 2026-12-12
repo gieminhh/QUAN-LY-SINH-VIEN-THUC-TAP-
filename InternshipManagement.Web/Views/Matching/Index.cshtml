@@ -6,10 +6,11 @@
  var students=(Dictionary<ulong,string>)ViewBag.Students;
  var faculty=(Dictionary<ulong,string>)ViewBag.Lecturers;
  var capacity=(Dictionary<ulong,int>)ViewBag.Capacity;
+ var ineligible=(Dictionary<ulong,string>)ViewBag.Ineligible;
  ViewData["Title"]="So sánh ghép cặp";
 }
 <div class="page-container"><h3>Ghép giảng viên · @c.Name</h3>
-<p>SV chưa phân công · @string.Join(" · ",students.Select(s=>$"{s.Key} — {s.Value}"))</p>
+<p>SV chưa phân công · @string.Join(" · ",students.Select(s=>ineligible.TryGetValue(s.Key,out var why)?$"{s.Key} — {s.Value} (không đủ điều kiện: {why})":$"{s.Key} — {s.Value}"))</p>
 <p>GV và số chỗ còn lại · @string.Join(" · ",faculty.Select(l=>$"{l.Key} — {l.Value} ({capacity[l.Key]})"))</p>
 @if(c.Status=="OPEN"){
 <form asp-action="Run" asp-route-id="@c.Id" method="post" class="card-custom p-3 mb-3">

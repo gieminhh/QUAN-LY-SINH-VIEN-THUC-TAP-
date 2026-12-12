@@ -10,7 +10,7 @@ public class InternshipTrackingService(ApplicationDbContext db, IWorkTaskService
         if (!plan.IsWeeklyPlan || !plan.StartsOn.HasValue || plan.DueOn.Date >= today.Date) return false;
         var submitted = diaries.Where(r => r.ReportType == ProgressReportTypes.InternshipDiary && r.Status != ProgressReportStatuses.Draft).ToList();
         for (var day = plan.StartsOn.Value.Date; day <= plan.DueOn.Date; day = day.AddDays(1))
-            if (!submitted.Any(r => r.PeriodStart.Date <= day && r.PeriodEnd.Date >= day)) return true;
+            if (day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && !submitted.Any(r => r.PeriodStart.Date <= day && r.PeriodEnd.Date >= day)) return true;
         return false;
     }
     private async Task<StudentAssignment?> Assignment(string actor, ulong id) =>
@@ -103,7 +103,7 @@ public class InternshipTrackingService(ApplicationDbContext db, IWorkTaskService
     {
         var a = await Assignment(actor, form.AssignmentId);
         if (a == null || (a.StudentProfile?.UserId != actor && a.LecturerProfile?.UserId != actor)) return "Bạn không có quyền sửa lịch hướng dẫn này.";
-        var error = await rules.CheckWindow(a.CampaignId, actor, form.Confirm ? "ASSESSMENT" : "SUBMISSION");
+        var error = await rules.CheckWindow(a.CampaignId, actor, "SUBMISSION");
         if (error != null) return error;
         if (!Sprint3Values.ValidTitle(form.Title) || string.IsNullOrWhiteSpace(form.Location) || form.Location.Length > 500 ||
             string.IsNullOrWhiteSpace(form.Agenda) || !Sprint3Values.FitsText(form.Agenda) || !Sprint3Values.FitsText(form.Outcome) || !Sprint3Values.FitsText(form.NextActions))

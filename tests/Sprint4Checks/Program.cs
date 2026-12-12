@@ -107,7 +107,7 @@ var future = new WorkMilestone { IsWeeklyPlan = true, StartsOn = DateTime.Today.
 Check(!InternshipTrackingService.IsMissing(future, [], DateTime.Today), "Future week never flagged missing");
 var daily = Enumerable.Range(0,7).Select(i => new ProgressReport { ReportType = ProgressReportTypes.InternshipDiary, PeriodStart = start.AddDays(i), PeriodEnd = start.AddDays(i) }).ToList();
 Check(!InternshipTrackingService.IsMissing(milestone, daily, start.AddDays(8)), "Daily diaries collectively cover a planned week");
-daily.RemoveAt(3);
+daily.RemoveAt(daily.FindIndex(r => r.PeriodStart.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)));
 Check(InternshipTrackingService.IsMissing(milestone, daily, start.AddDays(8)), "Incomplete daily coverage remains missing");
 a = await db.StudentAssignments.Include(x => x.Campaign).SingleAsync(x => x.Id == a.Id); a.Campaign!.Status = CampaignStatuses.Closed; await db.SaveChangesAsync();
 Check(await tracking.SavePlan(student, plan) != null, "Closed campaign rejects plan writes");

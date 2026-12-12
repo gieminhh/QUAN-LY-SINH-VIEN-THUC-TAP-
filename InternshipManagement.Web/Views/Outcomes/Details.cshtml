@@ -23,7 +23,7 @@
 var rubric=Model.Rubrics.Single(r=>r.Id==e.RubricId);
 <p>@e.Audience · @rubric.Name · @e.Score / 10 · Điểm thành phần @e.Marks<br/>@e.Feedback</p>}
 @if(open && Model.Manager){
-<details><summary>Thêm rubric dùng chung cho đợt @a.Campaign.Code</summary>
+<details><summary>Rubric dùng chung cho đợt @a.Campaign.Code (mỗi đối tượng một rubric; lưu lại sẽ thay rubric cũ nếu chưa dùng chấm)</summary>
 <form asp-action="Rubric" asp-route-id="@a.Id" method="post">
 <input name="name" placeholder="Tên rubric" required/><select name="audience"><option>GV</option>@if(internship){<option>DN</option>}</select>
 <label>Mỗi dòng gồm tên tiêu chí | trọng số % | điểm tối đa</label>
@@ -49,15 +49,19 @@ Trình bày | 40 | 5</textarea><button class="btn btn-primary">Lưu rubric</butt
 <form asp-action="GradeAction" asp-route-id="@a.Id" method="post"><button class="btn btn-outline-danger" name="actionName" value="lock">Khóa điểm</button></form>}
 </section>
 <section class="card-custom p-3 mb-3"><h5>Lịch bảo vệ</h5>
+@{var members=(Dictionary<ulong,string>)ViewBag.Members;string Member(ulong id)=>members.GetValueOrDefault(id)??$"#{id}";}
 @if(Model.Defense is {} d){
-<p>@d.StartsAt.ToString("dd/MM/yyyy HH:mm") · @d.Room · Phản biện #@d.Reviewer · Chủ tịch #@d.Chair · Thư ký #@d.Secretary</p><p>@d.Minutes</p>
+<p>@d.StartsAt.ToString("dd/MM/yyyy HH:mm") · @d.Room · Phản biện: @Member(d.Reviewer) · Chủ tịch: @Member(d.Chair) · Thư ký: @Member(d.Secretary)</p>
+@if(d.Minutes!=null){<p>@d.Minutes</p>}
 @if(open && Model.Manager && d.Minutes==null){<form asp-action="Minutes" asp-route-id="@a.Id" method="post"><textarea name="note" required placeholder="Biên bản bảo vệ"></textarea><button class="btn btn-primary">Chốt biên bản</button></form>}
-}else if(open && Model.Manager){
+}else{<p class="text-muted">Chưa xếp lịch bảo vệ.</p>}
+@if(open && Model.Manager && Model.Defense?.Minutes==null){
+<details><summary>@(Model.Defense==null?"Xếp lịch":"Đổi lịch bảo vệ")</summary>
 <form asp-action="Defense" asp-route-id="@a.Id" method="post">
 @foreach(var field in new[]{("reviewer","Phản biện"),("chair","Chủ tịch"),("secretary","Thư ký")}){
 <label>@field.Item2 <select name="@field.Item1" required><option value="">Chọn GV</option>@foreach(var l in Model.Faculty){<option value="@l.Id">@l.User!.FullName</option>}</select></label>}
 <label>Ca 60 phút <input type="datetime-local" name="startsAt" required/></label><input name="room" placeholder="Phòng" required/>
-<button class="btn btn-primary">Xếp lịch</button></form>}
+<button class="btn btn-primary">@(Model.Defense==null?"Xếp lịch":"Lưu lịch mới")</button></form></details>}
 </section>
 @if(internship){<partial name="_Placement" model="Model"/>}
 </div>

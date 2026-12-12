@@ -22,10 +22,15 @@ public partial class OutcomesController
         Require(await Faculty(a).CountAsync(l=>members.Contains(l.Id))==3,"Chọn ba giảng viên khác nhau, cùng khoa, ngoài GV hướng dẫn.");
         Require(startsAt>=a.Campaign!.StartDate && startsAt<a.Campaign.EndDate.AddDays(1),"Ngày bảo vệ ngoài đợt.");
         var location=Text(room,100);
-        var occupied=await db.Defenses.Where(d=>d.StartsAt>startsAt.AddHours(-1)&&d.StartsAt<startsAt.AddHours(1)).ToListAsync();
+        var occupied=await db.Defenses.Where(d=>d.AssignmentId!=id&&d.StartsAt>startsAt.AddHours(-1)&&d.StartsAt<startsAt.AddHours(1)).ToListAsync();
         Require(!occupied.Any(d=>string.Equals(d.Room,location,StringComparison.OrdinalIgnoreCase) ||
             members.Intersect(new[]{d.Chair,d.Secretary,d.Reviewer}).Any()),"Trùng phòng hoặc thành viên hội đồng trong ca 60 phút.");
-        db.Defenses.Add(new Defense{AssignmentId=id,Reviewer=reviewer,Chair=chair,Secretary=secretary,Room=location,StartsAt=startsAt});
+        var existing=await db.Defenses.SingleOrDefaultAsync(d=>d.AssignmentId==id);
+        if(existing==null) db.Defenses.Add(new Defense{AssignmentId=id,Reviewer=reviewer,Chair=chair,Secretary=secretary,Room=location,StartsAt=startsAt});
+        else {
+            Require(existing.Minutes==null,"Đã lập biên bản nên không thể đổi lịch.");
+            existing.Reviewer=reviewer;existing.Chair=chair;existing.Secretary=secretary;existing.Room=location;existing.StartsAt=startsAt;
+        }
         foreach(var uid in (await Faculty(a).Where(l=>members.Contains(l.Id)).Select(l=>l.UserId).ToListAsync())
             .Append(a.StudentProfile!.UserId).Append(a.LecturerProfile!.UserId))
             db.Notify(uid,$"Lịch bảo vệ {a.StudentProfile.StudentCode} · {startsAt:dd/MM/yyyy HH:mm} · {location}");
@@ -40,20 +45,21 @@ public partial class OutcomesController
     });
 
     [HttpPost]
-    public Task<IActionResult> Review(ulong id,int rating,string employment,string comment) => Write(id,a=>{
+    public Task<IActionResult> Review(ulong id,int rating,string employment,string comment) => Write(id,async a=>{
         Permit(Owner(a)&&a.CompanyMentor!=null && a.Campaign!.Kind==CampaignKinds.Internship);
         Require(rating is >=1 and <=5 && employment is "OFFER" or "HIRED" or "NONE","Dữ liệu đánh giá không hợp lệ.");
+        Require(!await db.PlacementReviews.AnyAsync(r=>r.AssignmentId==id),"Bạn đã gửi đánh giá đơn vị thực tập.");
         db.PlacementReviews.Add(new PlacementReview{AssignmentId=id,CompanyId=a.CompanyMentor!.CompanyId,
             Rating=rating,Comment=Text(comment),Employment=employment});
-        return Task.CompletedTask;
     });
 
     [HttpPost]
-    public Task<IActionResult> Attend(ulong id,DateTime day,bool present,string? note) => Write(id,a=>{
+    public Task<IActionResult> Attend(ulong id,DateTime day,bool present,string? note) => Write(id,async a=>{
         Permit((Teacher(a)||Mentor(a)) && a.Campaign!.Kind==CampaignKinds.Internship && a.CompanyMentorId!=null);
         Require(day.Date>=a.Campaign!.StartDate && day.Date<=a.Campaign.EndDate && day.Date<=CampaignRulesService.Now.Date,"Ngày điểm danh không hợp lệ.");
-        db.Attendance.Add(new Attendance{AssignmentId=id,Day=day.Date,Present=present,Note=note?.Trim()??""});
-        return Task.CompletedTask;
+        var record=await db.Attendance.SingleOrDefaultAsync(x=>x.AssignmentId==id&&x.Day==day.Date);
+        if(record==null) db.Attendance.Add(new Attendance{AssignmentId=id,Day=day.Date,Present=present,Note=note?.Trim()??""});
+        else {record.Present=present;record.Note=note?.Trim()??"";}
     });
 
     [HttpPost]

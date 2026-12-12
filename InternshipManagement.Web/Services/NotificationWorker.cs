@@ -31,7 +31,7 @@ public class NotificationWorker(IServiceScopeFactory scopes,IConfiguration confi
         if(ids.Length==0)return;
         var tasks=(await db.WorkTasks.AsNoTracking().Where(t=>ids.Contains(t.AssignmentId)).ToListAsync()).ToLookup(t=>t.AssignmentId);
         var reports=(await db.ProgressReports.AsNoTracking().Where(r=>ids.Contains(r.AssignmentId)&&r.Status!="DRAFT").Select(r=>new {r.AssignmentId,r.SubmittedAt}).ToListAsync()).ToLookup(r=>r.AssignmentId);
-        var milestones=(await db.WorkMilestones.AsNoTracking().Where(m=>ids.Contains(m.AssignmentId)&&m.DueOn>=now.Date&&m.DueOn<=end).ToListAsync()).ToLookup(m=>m.AssignmentId);
+        var milestones=(await db.WorkMilestones.AsNoTracking().Where(m=>ids.Contains(m.AssignmentId)&&m.DueOn>=now.Date&&m.DueOn<=end&&!m.IsWeeklyPlan).ToListAsync()).ToLookup(m=>m.AssignmentId);
         var submittedMilestones=(await db.ProgressReports.Where(r=>ids.Contains(r.AssignmentId)&&r.Status!="DRAFT" && r.MilestoneId!=null)
             .Select(r=>r.MilestoneId!.Value).ToListAsync()).ToHashSet();
         var existing=(await db.Notices.Where(n=>n.CreatedAt>=DateTime.UtcNow.AddDays(-15)).Select(n=>new{n.Recipient,n.Dedup}).ToListAsync()).Select(n=>(n.Recipient,n.Dedup)).ToHashSet();
@@ -63,7 +63,7 @@ public class NotificationWorker(IServiceScopeFactory scopes,IConfiguration confi
             smtp.EnableSsl=false;
         }
         var queue=await (from n in db.Notices join u in db.Users on n.Recipient equals u.Id
-            where n.SentAt==null && u.IsActive && u.Email!=null && u.EmailConfirmed
+            where n.SentAt==null && n.CreatedAt>=DateTime.UtcNow.AddDays(-7) && u.IsActive && u.Email!=null && u.EmailConfirmed
             orderby n.Id select new{Notice=n,u.Email}).Take(100).ToListAsync(token);
         foreach(var item in queue){
             try{
@@ -71,7 +71,11 @@ public class NotificationWorker(IServiceScopeFactory scopes,IConfiguration confi
                 await smtp.SendMailAsync(message,token);
                 item.Notice.SentAt=DateTime.UtcNow;
                 await db.SaveChangesAsync(token);
-            }catch(Exception ex) when(ex is SmtpException or FormatException){log.LogWarning("Chưa gửi được thông báo {Id}",item.Notice.Id);}
+            }catch(FormatException){
+                // Malformed address can never succeed: close it so it stops blocking the queue.
+                item.Notice.SentAt=DateTime.UtcNow;await db.SaveChangesAsync(token);
+                log.LogWarning("Bỏ thông báo {Id}: địa chỉ email không hợp lệ",item.Notice.Id);
+            }catch(SmtpException){log.LogWarning("Chưa gửi được thông báo {Id}",item.Notice.Id);}
         }
     }
 }

@@ -29,6 +29,8 @@ public class GitHubController(ApplicationDbContext db,IConfiguration config,Sign
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
         if(info?.LoginProvider!="GitHubLink" || !long.TryParse(info.ProviderKey,out var id) || info.Principal.Identity?.Name is not string login)return BadRequest();
         db.GitLinks.Add(new GitLink{UserId=Actor,GithubId=id,Login=login});
+        // Credit commits pushed before the account was linked.
+        foreach(var old in await db.PushCommits.Where(c=>c.GithubId==null&&c.Login==login).ToListAsync())old.GithubId=id;
         try{await db.SaveChangesAsync();}catch(DbUpdateException){return Conflict("Tài khoản đã được liên kết.");}
         return RedirectToAction("Index","Inbox");
     }
@@ -36,7 +38,10 @@ public class GitHubController(ApplicationDbContext db,IConfiguration config,Sign
     public async Task<IActionResult> Unlink()
     {
         var link=await db.GitLinks.SingleOrDefaultAsync(l=>l.UserId==Actor);
-        if(link!=null){db.Remove(link);await db.SaveChangesAsync();}
+        if(link!=null){
+            foreach(var old in await db.PushCommits.Where(c=>c.GithubId==link.GithubId).ToListAsync())old.GithubId=null;
+            db.Remove(link);await db.SaveChangesAsync();
+        }
         return RedirectToAction("Index","Inbox");
     }
 
