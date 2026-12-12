@@ -420,6 +420,19 @@
                     <li class="menu-item"><a class="menu-link" asp-controller="ParticipationPolicies" asp-action="Index"><span class="menu-link-content"><i class="bi bi-sliders menu-icon"></i><span class="menu-label">Chính sách nhóm / ưu tiên</span></span></a></li>
                 }
 
+                @if (isStudent || isLecturer || isManager || isCompany) {
+                    <li class="menu-item"><a class="menu-link @(currentController == "WorkTasks" ? "active" : "")" asp-controller="WorkTasks" asp-action="Index"><span class="menu-link-content"><i class="bi bi-list-check menu-icon text-success"></i><span class="menu-label">Nhiệm vụ &amp; tiến độ</span></span></a></li>
+                    <li class="menu-item"><a class="menu-link @(currentController == "Submissions" ? "active" : "")" asp-controller="Submissions" asp-action="Index"><span class="menu-link-content"><i class="bi bi-journal-text menu-icon text-info"></i><span class="menu-label">Báo cáo &amp; nhật ký</span></span></a></li>
+                    <li class="menu-item"><a class="menu-link @(currentController == "InternshipTracking" ? "active" : "")" asp-controller="InternshipTracking" asp-action="Index"><span class="menu-link-content"><i class="bi bi-clipboard-check menu-icon text-primary"></i><span class="menu-label">Theo dõi thực tập</span></span></a></li>
+                    <li class="menu-item"><a class="menu-link @(currentController == "Outcomes" ? "active" : "")" asp-controller="Outcomes" asp-action="Index"><span class="menu-link-content"><i class="bi bi-award menu-icon text-warning"></i><span class="menu-label">Điểm, bảo vệ &amp; thống kê</span></span></a></li>
+                }
+                @if (User.Identity?.IsAuthenticated == true) {
+                    <li class="menu-item"><a class="menu-link @(currentController == "Inbox" ? "active" : "")" asp-controller="Inbox" asp-action="Index"><span class="menu-link-content"><i class="bi bi-bell menu-icon"></i><span class="menu-label">Thông báo</span></span></a></li>
+                }
+                @if (isAdmin) {
+                    <li class="menu-item"><a class="menu-link @(currentController == "Inbox" ? "active" : "")" asp-controller="Inbox" asp-action="Audit"><span class="menu-link-content"><i class="bi bi-shield-check menu-icon"></i><span class="menu-label">Nhật ký thao tác</span></span></a></li>
+                }
+
                 <!-- Admin: Quản lý người dùng -->
                 @if (isAdmin)
                 {
